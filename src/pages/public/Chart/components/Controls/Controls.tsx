@@ -34,6 +34,9 @@ import {
   ThemeIcon,
   Tooltip,
   UnstyledButton,
+  rgba,
+  darken,
+  lighten,
 } from "@mantine/core";
 import {
   IconRefresh,
@@ -120,7 +123,9 @@ type DifficultyAnchor = {
   line: number;
 };
 
-const UTAGE_COLOR = "rgb(234, 61, 232)";
+const UTAGE_COLOR = DIFFICULTY_COLORS[102];
+const UTAGE_FILLED = darken(UTAGE_COLOR, 0.38);
+const UTAGE_TEXT = `light-dark(${UTAGE_FILLED}, ${lighten(UTAGE_COLOR, 0.4)})`;
 
 const DEBUG_DIFFICULTY_NAMES: Record<number, string> = {
   0: "EASY",
@@ -1339,7 +1344,11 @@ export function Controls({
                 : null;
             const isLightColor = !isUtage && diff === 6;
             const color = isUtage ? UTAGE_COLOR : DIFFICULTY_COLORS[diff];
-            const textColor = getDifficultyTextColor(isSelected, isLightColor, color);
+            const textColor = getDifficultyTextColor(
+              isSelected,
+              isLightColor,
+              isUtage ? UTAGE_TEXT : color,
+            );
             const name =
               availableDifficulties[102] && diff === 2
                 ? "1P"
@@ -1356,10 +1365,17 @@ export function Controls({
                 <UnstyledButton
                   onClick={() => handleDifficultyChange(diff)}
                   className={`${classes.difficultyButton} ${isSelected ? classes.difficultyButtonSelected : ""}`}
-                  style={{
-                    backgroundColor: isSelected ? color : isLightColor ? "#c4b5fd30" : `${color}20`,
-                    color: textColor,
-                  }}
+                  aria-pressed={isSelected}
+                  bg={
+                    isSelected
+                      ? isUtage
+                        ? UTAGE_FILLED
+                        : color
+                      : isLightColor
+                        ? "#c4b5fd30"
+                        : rgba(color, 0.125)
+                  }
+                  c={textColor}
                 >
                   <span className={classes.difficultyName}>{name}</span>
                   {displayLevel && <span className={classes.difficultyLevel}>{displayLevel}</span>}
