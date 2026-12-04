@@ -42,6 +42,7 @@ export default function ForgotPassword() {
   });
 
   const forgotPasswordHandler = async (values: FormValues) => {
+    if (visible) return;
     setVisible(true);
 
     try {

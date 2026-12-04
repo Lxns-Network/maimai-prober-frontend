@@ -103,6 +103,7 @@ export default function Login() {
   });
 
   const loginHandler = async (values: FormValues) => {
+    if (visible) return;
     setVisible(true);
 
     try {

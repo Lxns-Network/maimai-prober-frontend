@@ -240,10 +240,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@cap.js/widget@npm:0.1.57":
-  version: 0.1.57
-  resolution: "@cap.js/widget@npm:0.1.57"
-  checksum: 10c0/60167c6334ece0e0d7806fefc0d6cc0f2650cfcd49eab3cc080c1ffdd6decbb33cad825995ab48c0b85c0b60d5cc9bef8d5dde1b38c2a287ca8ec27b17185477
+"@cap.js/widget@npm:0.1.65":
+  version: 0.1.65
+  resolution: "@cap.js/widget@npm:0.1.65"
+  checksum: 10c0/3f6fb4b514da88d9bd281321de8539540267cc771077db6da1d5f6f93d2fc8214be1702b98b1d2db0a8c616724b97eb31bb662314bd23aad5cd0e0e7d6e500a9
   languageName: node
   linkType: hard
 
@@ -5078,7 +5078,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "maimai-prober-frontend@workspace:."
   dependencies:
-    "@cap.js/widget": "npm:0.1.57"
+    "@cap.js/widget": "npm:0.1.65"
     "@lxns-network/chunithm-chart-engine": "workspace:*"
     "@lxns-network/maimai-chart-engine": "workspace:*"
     "@mantine/charts": "npm:9.5.1"
@@ -5131,6 +5131,7 @@ __metadata:
     node-vibrant: "npm:3.2.1-alpha.1"
     oxfmt: "npm:^0.53.0"
     oxlint: "npm:1.82.0"
+    pako: "npm:2.1.0"
     playwright-core: "npm:1.62.0"
     postcss: "npm:8.5.26"
     postcss-mixins: "npm:9.0.4"
@@ -6382,6 +6383,13 @@ __metadata:
   version: 1.0.1
   resolution: "package-json-from-dist@npm:1.0.1"
   checksum: 10c0/62ba2785eb655fec084a257af34dbe24292ab74516d6aecef97ef72d4897310bc6898f6c85b5cd22770eaa1ce60d55a0230e150fb6a966e3ecd6c511e23d164b
+  languageName: node
+  linkType: hard
+
+"pako@npm:2.1.0":
+  version: 2.1.0
+  resolution: "pako@npm:2.1.0"
+  checksum: 10c0/8e8646581410654b50eb22a5dfd71159cae98145bd5086c9a7a816ec0370b5f72b4648d08674624b3870a521e6a3daffd6c2f7bc00fdefc7063c9d8232ff5116
   languageName: node
   linkType: hard
 

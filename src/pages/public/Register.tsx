@@ -51,6 +51,7 @@ export default function Register() {
   });
 
   const registerHandler = async (values: FormValues) => {
+    if (visible) return;
     setVisible(true);
 
     try {
