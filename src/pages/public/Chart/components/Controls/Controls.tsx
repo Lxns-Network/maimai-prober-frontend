@@ -37,6 +37,7 @@ import {
   rgba,
   darken,
   lighten,
+  useComputedColorScheme,
 } from "@mantine/core";
 import {
   IconRefresh,
@@ -125,7 +126,7 @@ type DifficultyAnchor = {
 
 const UTAGE_COLOR = DIFFICULTY_COLORS[102];
 const UTAGE_FILLED = darken(UTAGE_COLOR, 0.38);
-const UTAGE_TEXT = `light-dark(${UTAGE_FILLED}, ${lighten(UTAGE_COLOR, 0.4)})`;
+const UTAGE_TEXT = { light: UTAGE_FILLED, dark: lighten(UTAGE_COLOR, 0.4) };
 
 const DEBUG_DIFFICULTY_NAMES: Record<number, string> = {
   0: "EASY",
@@ -847,6 +848,7 @@ export function Controls({
   isUtage?: boolean;
   calibrateMusic: StartMusicCalibration;
 }) {
+  const colorScheme = useComputedColorScheme("light");
   const chartId = Number(usePageContext().urlParsed.search.chart_id);
   const songId =
     Number.isInteger(chartId) && chartId > 0 && !isMaimaiUtageSongId(chartId)
@@ -1347,7 +1349,7 @@ export function Controls({
             const textColor = getDifficultyTextColor(
               isSelected,
               isLightColor,
-              isUtage ? UTAGE_TEXT : color,
+              isUtage ? UTAGE_TEXT[colorScheme] : color,
             );
             const name =
               availableDifficulties[102] && diff === 2
