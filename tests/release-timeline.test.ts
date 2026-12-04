@@ -16,7 +16,7 @@ const chart = (
   type: string,
   difficulty: number,
   release_date?: string,
-  extra: Partial<MaimaiDifficultyProps> = {},
+  extra: Partial<Pick<MaimaiDifficultyProps, "kanji" | "version" | "locked">> = {},
 ): MaimaiDifficultyProps => ({
   type,
   difficulty,

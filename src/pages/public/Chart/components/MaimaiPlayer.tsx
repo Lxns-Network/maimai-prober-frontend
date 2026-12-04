@@ -1,17 +1,14 @@
 import { useEffect, useCallback, useState } from "react";
 import { Alert, Button, Stack, Text } from "@mantine/core";
 import { usePageContext } from "vike-react/usePageContext";
-import {
-  parseSimaiChart,
-  getAvailableDifficulties,
-  type ChartDifficulty,
-} from "@lxns-network/maimai-chart-engine";
+import { parseSimaiChart, getAvailableDifficulties } from "@lxns-network/maimai-chart-engine";
 import { ChartCanvas } from "./ChartCanvas";
 import { Controls, PlaybackControls } from "./Controls";
 import { usePreviewAudio } from "../hooks/usePreviewAudio";
 import { useGameStore } from "../stores/useGameStore";
 import { useGameSettingsStore } from "../stores/useGameSettingsStore";
 import { isMaimaiUtageSongId } from "@/utils/score";
+import { selectPreviewDifficulty } from "../utils/previewDifficulty";
 import type { ChartPlayerProps } from "../types";
 async function fetchChartData(chartId: number, signal: AbortSignal): Promise<string> {
   const response = await fetch(`https://assets2.lxns.net/maimai/chart/${chartId}.txt`, { signal });
@@ -93,7 +90,6 @@ export default function MaimaiPlayer({ children }: ChartPlayerProps) {
   const difficultyParam = searchParams.difficulty;
   const beatParam = searchParams.beat;
   const chartId = chartIdParam ? parseInt(chartIdParam) : null;
-  const difficulty = difficultyParam ? ((parseInt(difficultyParam) + 2) as ChartDifficulty) : null;
   const beatValue = Number(beatParam);
   const initialBeat = beatParam && Number.isFinite(beatValue) && beatValue >= 0 ? beatValue : null;
 
@@ -112,10 +108,7 @@ export default function MaimaiPlayer({ children }: ChartPlayerProps) {
         const simai = await fetchChartData(chartId, signal);
         if (signal.aborted) return;
         const available = getAvailableDifficulties(simai);
-        const availableList = Object.keys(available)
-          .map(Number)
-          .sort((a, b) => b - a) as ChartDifficulty[];
-        const diffToUse = difficulty && available[difficulty] ? difficulty : availableList[0];
+        const diffToUse = selectPreviewDifficulty(available, difficultyParam);
         if (!diffToUse) throw new Error("这首歌没有可预览的谱面。");
         const chart = parseSimaiChart(simai, diffToUse);
         setRawSimaiText(simai);
@@ -136,7 +129,7 @@ export default function MaimaiPlayer({ children }: ChartPlayerProps) {
     },
     [
       chartId,
-      difficulty,
+      difficultyParam,
       initialBeat,
       setRawSimaiText,
       setMusicUrl,

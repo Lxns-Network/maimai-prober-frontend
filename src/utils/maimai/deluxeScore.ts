@@ -11,10 +11,7 @@ import { MaimaiNotesProps } from "@/utils/api/song/maimai.ts";
  * @returns 谱面总物量（单位：个）
  */
 export function getTotalNotes(notes: MaimaiNotesProps) {
-  if (notes.total) {
-    return notes.total;
-  }
-  return (notes.left?.total || 0) + (notes.right?.total || 0);
+  return "left" in notes ? notes.total || notes.left.total + notes.right.total : notes.total;
 }
 
 /**

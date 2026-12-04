@@ -6,6 +6,7 @@ import { FriendRankingScoreProps } from "@/hooks/queries/useFriendScoreRanking.t
 import useSongListStore from "@/hooks/useSongListStore.ts";
 import { MaimaiSongList, getDifficulty } from "@/utils/api/song/maimai.ts";
 import { profilePath } from "@/utils/profile.ts";
+import { getTotalNotes } from "@/utils/maimai/deluxeScore";
 import { MusicIcon } from "@/components/MusicIcon.tsx";
 
 interface CompareRow {
@@ -39,7 +40,7 @@ export const FriendScoreCompare = ({
     const song = songList.find(mine.id);
     const difficulty = song ? getDifficulty(song, mine.type, mine.level_index) : null;
     // song/list 可能只下发难度元数据；缺少 notes 时仍展示 DX 分数，只是不显示满分。
-    if (difficulty?.notes) dxScoreMax = difficulty.notes.total * 3;
+    if (difficulty?.notes) dxScoreMax = getTotalNotes(difficulty.notes) * 3;
   }
 
   const rows: CompareRow[] = [];

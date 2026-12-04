@@ -29,14 +29,7 @@ interface ParseNotesResult {
   divisorEvents: DivisorEvent[];
 }
 
-const INOTE_MARKERS = [
-  "&inote_1=",
-  "&inote_2=",
-  "&inote_3=",
-  "&inote_4=",
-  "&inote_5=",
-  "&inote_6=",
-];
+const INOTE_HEADER = /^&inote_([1-6]|102)=(.*)$/i;
 
 function hasChartDigit(text: string): boolean {
   for (const char of text) {
@@ -63,24 +56,20 @@ function isMultiDigitNote(noteStr: string): boolean {
 
 /**
  * 探测谱面里包含哪些可用难度。
- * 检查 `&inote_1=` 到 `&inote_6=`；如果都没写但正文里有音符按键（'1'-'8'），当单难度谱面回退并把难度 4 标为可用。
+ * 识别普通难度与 BUDDY 的 2P 分轨；如果都没写但正文里有音符按键（'1'-'8'），当单难度谱面回退并把难度 4 标为可用。
  * 不会抛错，找不到任何可用内容就返回空对象。
  */
 export function getAvailableDifficulties(simaiText: string): AvailableDifficulties {
   const available: AvailableDifficulties = {};
-  const lowerSimaiText = simaiText.toLowerCase();
-
-  for (let i = 0; i < INOTE_MARKERS.length; i++) {
-    if (lowerSimaiText.includes(INOTE_MARKERS[i])) {
-      available[(i + 1) as ChartDifficulty] = true;
-    }
+  const lines = splitLines(simaiText);
+  for (const line of lines) {
+    const match = INOTE_HEADER.exec(line.trim());
+    if (match) available[Number(match[1]) as ChartDifficulty] = true;
   }
 
   if (Object.keys(available).length === 0) {
     const hasChartContent = hasChartDigit(
-      splitLines(simaiText)
-        .filter((line) => !line.trimStart().startsWith("&"))
-        .join(""),
+      lines.filter((line) => !line.trimStart().startsWith("&")).join(""),
     );
     if (hasChartContent) {
       available[4] = true;
@@ -128,7 +117,7 @@ export function parseSimaiChart(simaiText: string, difficulty?: ChartDifficulty)
       const line = lines[i];
       const trimmedLine = line.trim();
 
-      const inoteMatch = trimmedLine.match(/^&inote_(\d)=(.*)$/i);
+      const inoteMatch = INOTE_HEADER.exec(trimmedLine);
       if (inoteMatch) {
         if (currentInote !== null) {
           metadata.inotes[currentInote] = currentInoteContent.join("\n");
@@ -318,6 +307,7 @@ function parseMetadataLine(line: string, metadata: ChartMetadata): void {
     case "des_4":
     case "des_5":
     case "des_6":
+    case "des_102":
       metadata.designers[key as keyof ChartDesigners] = value;
       break;
     case "lv_1":
@@ -326,6 +316,7 @@ function parseMetadataLine(line: string, metadata: ChartMetadata): void {
     case "lv_4":
     case "lv_5":
     case "lv_6":
+    case "lv_102":
       metadata.level[key as keyof ChartLevels] = value;
       break;
     case "bpm": {

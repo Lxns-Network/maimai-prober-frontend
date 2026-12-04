@@ -1,4 +1,4 @@
-import { MaimaiDifficultyProps, MaimaiNotesProps } from "@/utils/api/song/maimai.ts";
+import { MaimaiDifficultyProps, MaimaiNoteCounts } from "@/utils/api/song/maimai.ts";
 import {
   Box,
   Center,
@@ -59,128 +59,80 @@ const break_bonus = {
   miss: 0,
 };
 
-const ChartNotes = ({ notes }: { notes: MaimaiNotesProps }) => {
-  const { width } = useWindowSize();
-  const [mode, setMode] = useState("101-");
+function weightedTotal(notes: MaimaiNoteCounts) {
+  return notes.tap + notes.touch + 2 * notes.hold + 3 * notes.slide + 5 * notes.break;
+}
 
-  if (!notes)
+const ChartNotes = ({
+  difficulty,
+  side,
+}: {
+  difficulty: MaimaiDifficultyProps;
+  side: "left" | "right";
+}) => {
+  const { width } = useWindowSize();
+  const [mode, setMode] = useState("maximum");
+  const { is_buddy: isBuddy, notes } = difficulty;
+  const counts = isBuddy ? notes?.[side] : notes;
+  const partner = isBuddy ? notes?.[side === "left" ? "right" : "left"] : undefined;
+
+  if (!counts || (isBuddy && !partner))
     return (
       <Center mt="xs" mb="md">
-        <Loader />
+        <Loader role="status" aria-label="正在加载谱面物量" />
       </Center>
     );
 
-  const total = notes.tap + notes.touch + 2 * notes.hold + 3 * notes.slide + 5 * notes.break;
+  const scale = isBuddy ? 2 : 1;
+  const baseUnit = (100 * scale) / (weightedTotal(counts) + (partner ? weightedTotal(partner) : 0));
+  const breakCount = counts.break + (partner?.break ?? 0);
+  const bonusUnit = breakCount ? scale / breakCount : 0;
 
-  const rows = keys(notes).map((key) => {
-    key = key as NotesType | "total";
+  function formatJudgment(note: NotesType, weight: number, bonus = 0) {
+    const base = mode === "earned" ? weight : weight - basic.perfect[note];
+    const extra =
+      note === "break" && mode === "maximum" ? bonus - break_bonus.critical_perfect : bonus;
+    return `${(base * baseUnit + extra * bonusUnit).toFixed(4)}%`;
+  }
 
-    if (key === "touch" && notes[key] === 0) {
-      return (
-        <Table.Tr key={`${mode}:${key}`}>
-          <Table.Td>TOUCH</Table.Td>
-          {Array(5)
-            .fill(0)
-            .map((_, i) => {
-              return <Table.Td key={i}>-</Table.Td>;
-            })}
-        </Table.Tr>
-      );
-    }
-
-    return (
-      <Table.Tr key={`${mode}:${key}`}>
-        <Table.Td>{key.toLocaleUpperCase()}</Table.Td>
-        <Table.Td>{notes[key]}</Table.Td>
-        {keys(basic).map((type) => {
-          if (key === "break" && type === "perfect") {
-            const critical_perfect_bonus = break_bonus.critical_perfect / notes.break;
-            if (mode === "100-") {
-              return (
-                <Table.Td key={type}>
-                  <Text size="sm" c="yellow">
-                    {critical_perfect_bonus.toFixed(4)}%
-                  </Text>
-                  <div>{(break_bonus.perfect[0] / notes.break).toFixed(4)}%</div>
-                  <div>
-                    {(critical_perfect_bonus - break_bonus.perfect[1] / notes.break).toFixed(4)}%
-                  </div>
-                </Table.Td>
-              );
-            }
-            if (mode === "101-") {
-              return (
-                <Table.Td key={type}>
-                  <Text size="sm" c="yellow">
-                    {(0).toFixed(4)}%
-                  </Text>
-                  {break_bonus.perfect.map((v) => {
-                    return (
-                      <div key={v}>{(v / notes.break - critical_perfect_bonus).toFixed(4)}%</div>
-                    );
-                  })}
-                </Table.Td>
-              );
-            }
-            const percentage = (basic.perfect.break / total) * 100;
-            return (
-              <Table.Td key={type}>
-                <Text size="sm" c="yellow">
-                  {(percentage + critical_perfect_bonus).toFixed(4)}%
-                </Text>
-                {break_bonus.perfect.map((v) => {
-                  return <div key={v}>{(percentage + v / notes.break).toFixed(4)}%</div>;
-                })}
-              </Table.Td>
-            );
-          } else if (key === "break" && type === "great") {
-            return (
-              <Table.Td key={type}>
-                {(basic[type][key] as number[]).map((v) => {
-                  let percentage = (v / total) * 100;
-                  percentage += break_bonus.great / notes.break;
-                  if (mode === "100-" || mode === "101-") {
-                    let perfect_break = (basic.perfect.break / total) * 100;
-                    if (mode === "101-")
-                      perfect_break += break_bonus.critical_perfect / notes.break;
-                    return <div key={v}>{(percentage - perfect_break).toFixed(4)}%</div>;
-                  }
-                  return <div key={v}>{percentage.toFixed(4)}%</div>;
-                })}
-              </Table.Td>
-            );
-          } else if (key !== "total") {
-            let a = basic[type][key] as number;
-            let b = break_bonus[type];
-            if (mode === "100-" || mode === "101-") {
-              if (type === "perfect") {
-                a = basic.miss[key];
-              } else if (type === "great") {
-                a = basic.perfect[key] - +basic.great[key];
-              } else if (type === "good") {
-                a = basic.perfect[key] - basic.good[key];
-                if (mode === "101-") b = break_bonus.critical_perfect - break_bonus.good;
-                else b = break_bonus.miss - break_bonus.good;
-              } else if (type === "miss") {
-                a = basic.perfect[key];
-                if (mode === "101-") b = break_bonus.critical_perfect;
-              }
-            }
-            let percentage = (a / total) * 100;
-            if (key === "break" && typeof b === "number") {
-              percentage += b / notes.break;
-            }
-            if (mode === "100-" || mode === "101-") {
-              percentage = -percentage;
-            }
-            return <Table.Td key={type}>{percentage.toFixed(4)}%</Table.Td>;
-          } else {
-            return <Table.Td key={type}>-</Table.Td>;
-          }
-        })}
-      </Table.Tr>
-    );
-  });
+  const rows = keys(counts).map((note) => (
+    <Table.Tr key={note}>
+      <Table.Td>{note.toUpperCase()}</Table.Td>
+      <Table.Td>{note === "touch" && !counts.touch ? "-" : counts[note]}</Table.Td>
+      {keys(basic).map((judgment) => {
+        if (
+          note === "total" ||
+          (note === "touch" && !counts.touch) ||
+          (note === "break" && !breakCount)
+        )
+          return <Table.Td key={judgment}>-</Table.Td>;
+        if (note === "break" && judgment === "perfect") {
+          return (
+            <Table.Td key={judgment}>
+              <Text size="sm" c="yellow">
+                {formatJudgment(note, basic.perfect.break, break_bonus.critical_perfect)}
+              </Text>
+              {break_bonus.perfect.map((bonus) => (
+                <div key={bonus}>{formatJudgment(note, basic.perfect.break, bonus)}</div>
+              ))}
+            </Table.Td>
+          );
+        }
+        if (note === "break" && judgment === "great") {
+          return (
+            <Table.Td key={judgment}>
+              {basic.great.break.map((weight) => (
+                <div key={weight}>{formatJudgment(note, weight, break_bonus.great)}</div>
+              ))}
+            </Table.Td>
+          );
+        }
+        const weight = basic[judgment][note] as number;
+        const bonus = note === "break" && judgment === "good" ? break_bonus.good : 0;
+        return <Table.Td key={judgment}>{formatJudgment(note, weight, bonus)}</Table.Td>;
+      })}
+    </Table.Tr>
+  ));
 
   return (
     <Table.ScrollContainer minWidth={400} maw={width - 32}>
@@ -192,10 +144,13 @@ const ChartNotes = ({ notes }: { notes: MaimaiNotesProps }) => {
                 variant="unstyled"
                 size="xs"
                 w={56}
-                data={["0+", "100-", "101-"]}
-                defaultValue="101-"
+                data={[
+                  { value: "earned", label: "0+" },
+                  { value: "base", label: `${100 * scale}-` },
+                  { value: "maximum", label: `${101 * scale}-` },
+                ]}
                 value={mode}
-                onChange={(value) => setMode(value as string)}
+                onChange={(value) => value && setMode(value)}
                 withCheckIcon={false}
                 comboboxProps={{
                   shadow: "md",
@@ -256,7 +211,7 @@ export const MaimaiChart = ({ difficulty }: { difficulty: MaimaiDifficultyProps 
         </Box>
       </Group>
       <Space h="xs" />
-      {difficulty.is_buddy ? (
+      {difficulty.is_buddy && (
         <>
           <Center>
             <SegmentedControl
@@ -276,11 +231,9 @@ export const MaimaiChart = ({ difficulty }: { difficulty: MaimaiDifficultyProps 
             />
           </Center>
           <Space h={4} />
-          <ChartNotes notes={difficulty.notes[side] as MaimaiNotesProps} />
         </>
-      ) : (
-        <ChartNotes notes={difficulty.notes} />
       )}
+      <ChartNotes difficulty={difficulty} side={side} />
       <Space h={4} />
       <Text fz="xs" c="dimmed">
         ※ 该表格代表每个 Note 不同判定在达成率中所占的比例，结果仅供参考。

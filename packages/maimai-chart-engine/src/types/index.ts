@@ -84,8 +84,8 @@ export type MirrorMode = "none" | "horizontal" | "vertical" | "rotate180";
  */
 export type JudgmentLineDesign = "blind" | "noLine" | "simple" | "sensor";
 
-/** 谱面难度编号（1: EASY ~ 6: Re:MASTER）。 */
-export type ChartDifficulty = 1 | 2 | 3 | 4 | 5 | 6;
+/** 谱面难度编号（1～6 为普通难度，102 为 BUDDY 的 2P 分轨）。 */
+export type ChartDifficulty = 1 | 2 | 3 | 4 | 5 | 6 | 102;
 
 /** 各难度显示名称 */
 export const DIFFICULTY_NAMES: Record<ChartDifficulty, string> = {
@@ -95,6 +95,7 @@ export const DIFFICULTY_NAMES: Record<ChartDifficulty, string> = {
   4: "EXPERT",
   5: "MASTER",
   6: "Re:MASTER",
+  102: "2P",
 };
 
 /** 各难度主题色 */
@@ -105,6 +106,7 @@ export const DIFFICULTY_COLORS: Record<ChartDifficulty, string> = {
   4: "#EF4444",
   5: "#A855F7",
   6: "#F8FAFC",
+  102: "#ea3de8",
 };
 
 /**
@@ -322,35 +324,9 @@ export interface DivisorEvent {
   divisor: number;
 }
 
-/** 各难度等级文本映射（lv_1 ~ lv_6 对应难度编号 1 ~ 6） */
-export interface ChartLevels {
-  lv_1?: string;
-  lv_2?: string;
-  lv_3?: string;
-  lv_4?: string;
-  lv_5?: string;
-  lv_6?: string;
-}
-
-/** 各难度谱师名称映射（des_1 ~ des_6 对应难度编号 1 ~ 6） */
-export interface ChartDesigners {
-  des_1?: string;
-  des_2?: string;
-  des_3?: string;
-  des_4?: string;
-  des_5?: string;
-  des_6?: string;
-}
-
-/** 各难度可用状态（key 为难度编号 1 ~ 6） */
-export interface AvailableDifficulties {
-  1?: boolean;
-  2?: boolean;
-  3?: boolean;
-  4?: boolean;
-  5?: boolean;
-  6?: boolean;
-}
+export type ChartLevels = Partial<Record<`lv_${ChartDifficulty}`, string>>;
+export type ChartDesigners = Partial<Record<`des_${ChartDifficulty}`, string>>;
+export type AvailableDifficulties = Partial<Record<ChartDifficulty, boolean>>;
 
 /**
  * 完整解析后的谱面数据。

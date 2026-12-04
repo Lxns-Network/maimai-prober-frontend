@@ -55,6 +55,7 @@ import {
 } from "@tabler/icons-react";
 import { useGameStore, playbackTimeRef } from "../../stores/useGameStore";
 import { useGameSettingsStore } from "../../stores/useGameSettingsStore";
+import { previewDifficultyIndex } from "../../utils/previewDifficulty";
 import { isMaimaiUtageSongId } from "@/utils/score.ts";
 import {
   parseMa2Chart,
@@ -1090,7 +1091,7 @@ export function Controls({
         setChartData(chart);
 
         const url = new URL(window.location.href);
-        url.searchParams.set("difficulty", String(difficulty - 2));
+        url.searchParams.set("difficulty", String(previewDifficultyIndex(difficulty)));
         url.searchParams.delete("beat");
         url.searchParams.delete("t");
         window.history.replaceState(window.history.state, "", url.toString());
@@ -1318,7 +1319,7 @@ export function Controls({
 
       {availableDifficulties && Object.keys(availableDifficulties).length > 0 && (
         <Flex gap={{ base: 4, xs: "xs" }}>
-          {([1, 2, 3, 4, 5, 6] as ChartDifficulty[]).map((diff) => {
+          {(Object.keys(availableDifficulties).map(Number) as ChartDifficulty[]).map((diff) => {
             const isAvailable = availableDifficulties[diff];
             if (!isAvailable) return null;
 
@@ -1339,7 +1340,14 @@ export function Controls({
             const isLightColor = !isUtage && diff === 6;
             const color = isUtage ? UTAGE_COLOR : DIFFICULTY_COLORS[diff];
             const textColor = getDifficultyTextColor(isSelected, isLightColor, color);
-            const name = isUtage ? "U·TA·GE" : DIFFICULTY_NAMES[diff];
+            const name =
+              availableDifficulties[102] && diff === 2
+                ? "1P"
+                : diff === 102
+                  ? "2P"
+                  : isUtage
+                    ? "U·TA·GE"
+                    : DIFFICULTY_NAMES[diff];
             const displayLevel =
               level && isUtage ? (level.endsWith("?") ? level : `${level}?`) : level;
 

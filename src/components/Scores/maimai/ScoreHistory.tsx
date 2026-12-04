@@ -10,20 +10,21 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+import { rankData } from "@/data/scoreRanks";
 import { useMemo } from "react";
 import { MaimaiScoreProps } from "@/types/score";
 
-const ScoreHistoryChart = ({ scores }: { scores: MaimaiScoreProps[] }) => {
+const ScoreHistoryChart = ({ scores, scale }: { scores: MaimaiScoreProps[]; scale: number }) => {
   const ticks = useMemo(() => {
-    const ticks = [80, 90, 94, 97, 98, 99, 99.5, 100.5, 101];
-    let min = 101;
+    const ticks = [...Object.values(rankData.maimai).reverse(), 101].map((tick) => tick * scale);
+    let min = 101 * scale;
     scores.forEach((score) => {
       if (score.achievements < min) {
         min = score.achievements;
       }
     });
     return ticks.filter((tick) => tick >= Math.floor(min));
-  }, [scores]);
+  }, [scores, scale]);
 
   return (
     <ResponsiveContainer width="100%" height={250}>
@@ -47,7 +48,10 @@ const ScoreHistoryChart = ({ scores }: { scores: MaimaiScoreProps[] }) => {
         <YAxis
           width="auto"
           domain={([dataMin, dataMax]) => {
-            return [Math.max(Math.floor(dataMin) - 1, 80), Math.min(Math.floor(dataMax) + 1, 101)];
+            return [
+              Math.max(Math.floor(dataMin) - 1, 80 * scale),
+              scale === 2 ? 202 : Math.min(Math.floor(dataMax) + 1, 101),
+            ];
           }}
           ticks={ticks}
           unit="%"
@@ -82,19 +86,17 @@ const ScoreHistoryChart = ({ scores }: { scores: MaimaiScoreProps[] }) => {
 export const MaimaiScoreHistory = ({
   scores,
   minAchievements,
+  isBuddy = false,
 }: {
   scores: MaimaiScoreProps[];
   minAchievements: number;
+  isBuddy?: boolean;
 }) => {
-  const scoresLength = scores.length;
+  const scale = isBuddy ? 2 : 1;
+  const threshold = minAchievements * scale;
+  const filtered = scores.filter((score) => score.achievements >= threshold);
 
-  if (scores) {
-    scores = scores.filter((score) => {
-      return score.achievements >= minAchievements;
-    });
-  }
-
-  if (!scores || scores.length < 2) {
+  if (filtered.length < 2) {
     return (
       <EmptyState
         icon={<IconDatabaseOff size={64} stroke={1.5} />}
@@ -105,11 +107,11 @@ export const MaimaiScoreHistory = ({
 
   return (
     <>
-      <ScoreHistoryChart scores={scores} />
-      {scores.length < scoresLength && (
+      <ScoreHistoryChart scores={filtered} scale={scale} />
+      {filtered.length < scores.length && (
         <Text fz="xs" c="dimmed">
-          ※ 为了方便观察达成率变化，图表过滤了 {scoresLength - scores.length} 条达成率低于{" "}
-          {minAchievements}% 的成绩。
+          ※ 为了方便观察达成率变化，图表过滤了 {scores.length - filtered.length} 条达成率低于{" "}
+          {threshold}% 的成绩。
         </Text>
       )}
     </>

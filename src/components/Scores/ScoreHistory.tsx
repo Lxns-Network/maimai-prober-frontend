@@ -12,10 +12,12 @@ export const ScoreHistory = ({
   game,
   score,
   minRank,
+  isBuddy,
 }: {
   game: Game;
   score: MaimaiScoreProps | ChunithmScoreProps | null;
   minRank: string;
+  isBuddy: boolean;
 }) => {
   const isLoggedOut = !localStorage.getItem("token");
   const { historyScores, isLoading } = useScoreHistory(game, score);
@@ -39,6 +41,7 @@ export const ScoreHistory = ({
       {game === "maimai" ? (
         <MaimaiScoreHistory
           scores={historyScores as MaimaiScoreProps[]}
+          isBuddy={isBuddy}
           minAchievements={rankData.maimai[minRank as keyof typeof rankData.maimai]}
         />
       ) : (

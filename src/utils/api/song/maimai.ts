@@ -1,7 +1,7 @@
 import { fetchSongListData } from "./fetchSongListData.ts";
 import { isUtage } from "@/utils/score.ts";
 
-export interface MaimaiDifficultyProps {
+export type MaimaiDifficultyProps = {
   type: string;
   difficulty: number;
   level: string;
@@ -12,21 +12,24 @@ export interface MaimaiDifficultyProps {
   locked?: boolean;
   kanji: string;
   description: string;
-  is_buddy: boolean;
-  notes: MaimaiNotesProps;
-}
+} & ({ is_buddy?: false; notes?: MaimaiNoteCounts } | { is_buddy: true; notes?: MaimaiBuddyNotes });
 
-export interface MaimaiNotesProps {
+export interface MaimaiNoteCounts {
   total: number;
   tap: number;
   hold: number;
   slide: number;
   touch: number;
   break: number;
-
-  left?: MaimaiNotesProps;
-  right?: MaimaiNotesProps;
 }
+
+interface MaimaiBuddyNotes {
+  total?: number;
+  left: MaimaiNoteCounts;
+  right: MaimaiNoteCounts;
+}
+
+export type MaimaiNotesProps = MaimaiNoteCounts | MaimaiBuddyNotes;
 
 export interface MaimaiDifficultiesProps {
   dx: MaimaiDifficultyProps[];

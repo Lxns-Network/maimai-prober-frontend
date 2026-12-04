@@ -322,7 +322,14 @@ export const ScoreModal = ({ game, score, opened, onClose, readOnly = false }: S
                   </Combobox>
                 </Center>
                 <Accordion.Panel>
-                  <ScoreHistory game={game} score={score} minRank={minRank} />
+                  <ScoreHistory
+                    game={game}
+                    score={score}
+                    minRank={minRank}
+                    isBuddy={
+                      difficultyState?.game === "maimai" && !!difficultyState.difficulty?.is_buddy
+                    }
+                  />
                 </Accordion.Panel>
               </Accordion.Item>
             )}
