@@ -1,6 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { ChunithmScoreProps, MaimaiScoreProps } from "@/types/score";
-import { compareScores, formatScoreGap, ratingGap, scoreGap } from "@/utils/scoreCompare.ts";
+import { ChunithmSongList, ChunithmSongProps } from "@/utils/api/song/chunithm.ts";
+import { MaimaiSongList, MaimaiSongProps } from "@/utils/api/song/maimai.ts";
+import {
+  chartLevelSortKey,
+  compareChartLevelKeys,
+  compareScores,
+  formatScoreGap,
+  ratingGap,
+  scoreGap,
+} from "@/utils/scoreCompare.ts";
 
 const maimai = (
   id: number,
@@ -116,5 +125,56 @@ describe("ratingGap", () => {
     const mine = { ...chunithm(1, 1_000_000), rating: 16.1 };
     const theirs = { ...chunithm(1, 1_005_000), rating: 16.3 };
     expect(ratingGap(mine, theirs)).toBe(-0.2);
+  });
+});
+
+describe("chart level sorting", () => {
+  const sortedIds = <T extends MaimaiScoreProps | ChunithmScoreProps>(
+    songList: MaimaiSongList | ChunithmSongList,
+    scores: T[],
+    descending: boolean,
+  ) =>
+    scores
+      .map((score) => ({ score, key: chartLevelSortKey(songList, score) }))
+      .sort((a, b) => compareChartLevelKeys(a.key, b.key, descending))
+      .map(({ score }) => score.id);
+
+  it("orders UTAGE charts by their nominal level after charts with a constant", () => {
+    const songList = new MaimaiSongList();
+    songList.songs = [
+      { id: 1, difficulties: { dx: [{ level: "13+", level_value: 13.7 }] } },
+      { id: 2, difficulties: { dx: [{ level: "14", level_value: 14.2 }] } },
+      { id: 100001, difficulties: { utage: [{ level: "13?", level_value: 0 }] } },
+      { id: 100002, difficulties: { utage: [{ level: "14+?", level_value: 0 }] } },
+      { id: 100003, difficulties: { utage: [{ level: "14?", level_value: 0 }] } },
+    ] as unknown as MaimaiSongProps[];
+    const scores = [
+      maimai(100001, "utage", 100, 0, 0),
+      maimai(999, "dx", 100, 0, 0),
+      maimai(1, "dx", 100, 0, 0),
+      maimai(100002, "utage", 100, 0, 0),
+      maimai(2, "dx", 100, 0, 0),
+      maimai(100003, "utage", 100, 0, 0),
+    ];
+
+    expect(sortedIds(songList, scores, true)).toEqual([2, 1, 100002, 100003, 100001, 999]);
+    expect(sortedIds(songList, scores, false)).toEqual([1, 2, 100001, 100003, 100002, 999]);
+  });
+
+  it("orders WORLD'S END charts by star count after charts with a constant", () => {
+    const songList = new ChunithmSongList();
+    songList.songs = [
+      { id: 10, difficulties: [{ difficulty: 3, level: "14+", level_value: 14.5 }] },
+      { id: 8000, difficulties: [{ difficulty: 5, level: "0", level_value: 0, star: 3 }] },
+      { id: 8001, difficulties: [{ difficulty: 5, level: "0", level_value: 0, star: 5 }] },
+    ] as unknown as ChunithmSongProps[];
+    const scores = [
+      { ...chunithm(8000, 1_000_000), level_index: 5 },
+      { ...chunithm(8001, 1_000_000), level_index: 5 },
+      chunithm(10, 1_000_000),
+    ];
+
+    expect(sortedIds(songList, scores, true)).toEqual([10, 8001, 8000]);
+    expect(sortedIds(songList, scores, false)).toEqual([10, 8000, 8001]);
   });
 });

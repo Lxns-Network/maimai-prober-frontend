@@ -10,7 +10,7 @@ import {
   MaimaiSongProps,
   getDifficulty as getMaimaiDifficulty,
 } from "@/utils/api/song/maimai.ts";
-import { isUtageOrWorldsEnd } from "@/utils/score.ts";
+import { isUtage, isUtageOrWorldsEnd, isWorldsEndSongId } from "@/utils/score.ts";
 
 type AnyScore = MaimaiScoreProps | ChunithmScoreProps;
 
@@ -47,6 +47,44 @@ export const chartLevelValue = (songList: MaimaiSongList | ChunithmSongList, sco
       ? getMaimaiDifficulty(song as MaimaiSongProps, score.type, score.level_index)
       : getChunithmDifficulty(song as ChunithmSongProps, score.level_index);
   return difficulty?.level_value;
+};
+
+type ChartLevelSortKey = { unrated: boolean; value: number };
+
+/**
+ * 按定数排序的键。宴谱、WORLD'S END 没有定数，标记为 `unrated`，分别以标称等级（`+` 计 0.5）与星数作为 `value`；
+ * 曲目列表里找不到的谱面为 `undefined`。
+ */
+export const chartLevelSortKey = (
+  songList: MaimaiSongList | ChunithmSongList,
+  score: AnyScore,
+): ChartLevelSortKey | undefined => {
+  const song = songList.find(score.id);
+  if (!song) return undefined;
+  if ("type" in score) {
+    const difficulty = getMaimaiDifficulty(song as MaimaiSongProps, score.type, score.level_index);
+    if (!difficulty) return undefined;
+    return isUtage(score.type)
+      ? { unrated: true, value: parseFloat(difficulty.level.replace("+", ".5")) }
+      : { unrated: false, value: difficulty.level_value };
+  }
+  const difficulty = getChunithmDifficulty(song as ChunithmSongProps, score.level_index);
+  if (!difficulty) return undefined;
+  return isWorldsEndSongId(score.id)
+    ? { unrated: true, value: difficulty.star }
+    : { unrated: false, value: difficulty.level_value };
+};
+
+/** 无论升降序，`unrated` 谱面都排在有定数的谱面之后，`undefined` 排在最后；`descending` 只决定组内顺序。 */
+export const compareChartLevelKeys = (
+  a: ChartLevelSortKey | undefined,
+  b: ChartLevelSortKey | undefined,
+  descending: boolean,
+) => {
+  if (!a || !b) return Number(!a) - Number(!b);
+  return (
+    Number(a.unrated) - Number(b.unrated) || (descending ? b.value - a.value : a.value - b.value)
+  );
 };
 
 export const metricValue = (score: AnyScore, metric: CompareMetric = "score") =>

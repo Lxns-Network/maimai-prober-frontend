@@ -36,8 +36,9 @@ import { ChunithmSongProps } from "@/utils/api/song/chunithm";
 import { MaimaiSongProps } from "@/utils/api/song/maimai";
 import {
   CompareMetric,
+  chartLevelSortKey,
   chartKey,
-  chartLevelValue,
+  compareChartLevelKeys,
   compareScores,
   metricValue,
   ratingGap,
@@ -210,23 +211,27 @@ export const FriendScoreComparison = ({
   const viewItems: VsItem[] = view === "behind" ? behindItems : aheadItems;
   const direction = view === "behind" ? 1 : -1;
   const sign = reverseSortDirection ? -1 : 1;
-  const items = viewItems
-    .map((item) => ({
-      item,
-      value:
-        sortKey === "gap"
-          ? -direction * item.gap
-          : sortKey === "rating"
-            ? -direction * ratingGap(item.mine, item.theirs)
-            : chartLevelValue(songList, item.theirs),
-    }))
-    .sort((a, b) => {
-      if (a.value === undefined || b.value === undefined) {
-        return Number(a.value === undefined) - Number(b.value === undefined);
-      }
-      return sign * (b.value - a.value || direction * (a.item.gap - b.item.gap));
-    })
-    .map(({ item }) => item);
+  const gapTieBreak = (a: VsItem, b: VsItem) => sign * direction * (a.gap - b.gap);
+  const items =
+    sortKey === "level"
+      ? viewItems
+          .map((item) => ({ item, key: chartLevelSortKey(songList, item.theirs) }))
+          .sort(
+            (a, b) =>
+              compareChartLevelKeys(a.key, b.key, !reverseSortDirection) ||
+              gapTieBreak(a.item, b.item),
+          )
+          .map(({ item }) => item)
+      : viewItems
+          .map((item) => ({
+            item,
+            value:
+              sortKey === "gap"
+                ? -direction * item.gap
+                : -direction * ratingGap(item.mine, item.theirs),
+          }))
+          .sort((a, b) => sign * (b.value - a.value) || gapTieBreak(a.item, b.item))
+          .map(({ item }) => item);
   const totalPages = Math.ceil(items.length / PAGE_SIZE);
   const currentPage = Math.min(page, Math.max(1, totalPages));
   const pageItems = items.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);

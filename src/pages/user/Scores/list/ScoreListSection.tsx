@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { MaimaiSongList, MaimaiSongProps } from "@/utils/api/song/maimai.ts";
-import { ChunithmSongList, ChunithmSongProps } from "@/utils/api/song/chunithm.ts";
+import { MaimaiSongProps } from "@/utils/api/song/maimai.ts";
+import { ChunithmSongProps } from "@/utils/api/song/chunithm.ts";
+import { chartLevelSortKey, compareChartLevelKeys } from "@/utils/scoreCompare.ts";
 import { useDisclosure, useMediaQuery } from "@mantine/hooks";
 import { useScores } from "@/hooks/queries/useScores.ts";
 import useSongListStore from "@/hooks/useSongListStore.ts";
@@ -270,26 +271,24 @@ export const ScoreListSection = () => {
   const sortedScores = useMemo(() => {
     if (!searchedScores.length || !sortBy || !songList) return searchedScores;
 
+    const dxRating = (score: MaimaiScoreProps | ChunithmScoreProps) =>
+      "dx_rating" in score ? (score.dx_rating ?? 0) : 0;
+
+    if (sortBy === "level_value") {
+      const levelKeys = new Map(
+        searchedScores.map((score) => [score, chartLevelSortKey(songList, score)]),
+      );
+      return [...searchedScores].sort(
+        (a, b) =>
+          compareChartLevelKeys(levelKeys.get(a), levelKeys.get(b), !reverseSortDirection) ||
+          dxRating(a) - dxRating(b),
+      );
+    }
+
     const getCompareValue = (
       score: MaimaiScoreProps | ChunithmScoreProps,
       key: string,
     ): string | number | null => {
-      if (key === "level_value") {
-        const song = songList.find(score.id);
-        if (!song) return null;
-        if (songList instanceof MaimaiSongList && "type" in score) {
-          const difficulty = songList.getDifficulty(
-            song as MaimaiSongProps,
-            score.type,
-            score.level_index,
-          );
-          return difficulty?.level_value ?? null;
-        } else if (songList instanceof ChunithmSongList) {
-          const difficulty = songList.getDifficulty(song as ChunithmSongProps, score.level_index);
-          return difficulty?.level_value ?? null;
-        }
-        return null;
-      }
       if (key in score) {
         return (score as unknown as Record<string, string | number>)[key];
       }
@@ -310,11 +309,9 @@ export const ScoreListSection = () => {
       }
 
       if (typeof valueA === "number" && typeof valueB === "number") {
-        const dxRatingA = "dx_rating" in a ? (a.dx_rating ?? 0) : 0;
-        const dxRatingB = "dx_rating" in b ? (b.dx_rating ?? 0) : 0;
         return reverseSortDirection
-          ? valueA - valueB || dxRatingA - dxRatingB
-          : valueB - valueA || dxRatingA - dxRatingB;
+          ? valueA - valueB || dxRating(a) - dxRating(b)
+          : valueB - valueA || dxRating(a) - dxRating(b);
       }
 
       return 0;
