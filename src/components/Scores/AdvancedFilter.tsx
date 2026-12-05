@@ -267,7 +267,7 @@ export const AdvancedFilter = ({
             <DatePickerInput
               type="range"
               allowSingleDateInRange={true}
-              excludeDate={(date) => new Date(date) > new Date()}
+              maxDate={new Date()}
               variant="filled"
               size="sm"
               placeholder="请选择上传时间范围"

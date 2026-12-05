@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import dayjs from "dayjs";
 import { MaimaiDifficultyProps, MaimaiSongList, MaimaiSongProps } from "@/utils/api/song/maimai.ts";
 import { ChunithmSongList, ChunithmSongProps } from "@/utils/api/song/chunithm.ts";
 import useSongListStore from "@/hooks/useSongListStore.ts";
@@ -73,6 +74,7 @@ export function useFilteredScores(
                   level: difficulty.level,
                   level_index: difficulty.difficulty,
                   achievements: -1,
+                  dx_star: 0,
                   type,
                 } as MaimaiScoreProps);
             });
@@ -104,7 +106,7 @@ export function useFilteredScores(
     filteredData = filteredData.filter((score) => {
       if (songList instanceof MaimaiSongList) {
         score = score as MaimaiScoreProps;
-        if (type.length > 0 && !type.includes(score.type) && !isUtage(score.type)) {
+        if (type.length > 0 && !type.includes(score.type)) {
           return false;
         }
         if (fullCombo.length > 0) {
@@ -203,13 +205,13 @@ export function useFilteredScores(
     });
 
     // 过滤上传时间
-    const startTime = uploadTime[0] ? new Date(uploadTime[0]).getTime() : null;
-    const endTime = uploadTime[1] ? new Date(uploadTime[1]).getTime() : null;
+    const startTime = uploadTime[0] ? dayjs(uploadTime[0]).valueOf() : null;
+    const endTime = uploadTime[1] ? dayjs(uploadTime[1]).add(1, "day").valueOf() : null;
 
     filteredData = filteredData.filter((score) => {
       const t = Date.parse(score.upload_time);
       if (startTime && t < startTime) return false;
-      if (endTime && t >= endTime + 24 * 60 * 60 * 1000) return false;
+      if (endTime && t >= endTime) return false;
       return true;
     });
 

@@ -297,7 +297,7 @@ export const ChunithmCreateScoreModalContent = ({
               label="游玩时间"
               placeholder="请选择游玩时间"
               valueFormat="YYYY-MM-DD HH:mm:ss"
-              excludeDate={(date) => new Date(date) > new Date()}
+              maxDate={new Date()}
               size="sm"
               clearable
               {...form.getInputProps("play_time")}
