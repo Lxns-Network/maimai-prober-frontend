@@ -121,8 +121,8 @@ export function useFilteredScores(
           return false;
         }
         // 宴谱的 level_index 基本都是 0，需要提前过滤
-        if (isUtage(score.type) && (difficulty.includes("5") || difficulty.length === 0)) {
-          return true;
+        if (isUtage(score.type)) {
+          return difficulty.length === 0 || difficulty.includes("5");
         }
       } else {
         score = score as ChunithmScoreProps;
