@@ -4,6 +4,7 @@ import { IconChevronDown } from "@tabler/icons-react";
 import classes from "./Header.module.css";
 import { ColorSchemeToggle } from "./ColorSchemeToggle.tsx";
 import { GameTabs } from "./GameTabs.tsx";
+import { HeaderEffect } from "./HeaderEffect.tsx";
 import { Game } from "@/types/game";
 import useGame from "@/hooks/useGame.ts";
 import { usePageContext } from "vike-react/usePageContext";
@@ -48,6 +49,7 @@ export default function Header({ navbarOpened, onNavbarToggle, gameTabsVisible }
 
   return (
     <div className={classes.header}>
+      <HeaderEffect />
       <Stack gap={0}>
         <Group wrap="nowrap" mt={12} mb={12}>
           <Burger

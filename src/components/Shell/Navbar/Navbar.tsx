@@ -2,6 +2,7 @@ import React, { useMemo } from "react";
 import { usePageContext } from "vike-react/usePageContext";
 import { Box, Container, Divider, ScrollArea } from "@mantine/core";
 import { NavbarButton } from "./NavbarButton";
+import { NavbarIcon } from "./NavbarIcon";
 import { NavbarUserMenu } from "./NavbarUserMenu";
 import { checkPermission, UserPermission } from "@/utils/session.ts";
 import {
@@ -35,70 +36,80 @@ export default function Navbar({ style, onClose }: NavbarProps) {
 
   const navbarData = useMemo(
     () => [
-      { label: "首页", icon: <IconHome stroke={1.5} />, to: "/", enabled: true },
-      { label: "同步游戏数据", icon: <IconCloudUpload stroke={1.5} />, to: "/sync", enabled: true },
+      { label: "首页", icon: <NavbarIcon icon={IconHome} />, to: "/", enabled: true },
+      {
+        label: "同步游戏数据",
+        icon: <NavbarIcon icon={IconCloudUpload} />,
+        to: "/sync",
+        enabled: true,
+      },
       {
         label: "账号详情",
-        icon: <IconUserCircle stroke={1.5} />,
+        icon: <NavbarIcon icon={IconUserCircle} />,
         to: "/user/profile",
         enabled: !isLoggedOut,
       },
       {
         label: "成绩管理",
-        icon: <IconChartBar stroke={1.5} />,
+        icon: <NavbarIcon icon={IconChartBar} />,
         to: "/user/scores",
         enabled: !isLoggedOut,
       },
       {
         label: "好友",
-        icon: <IconUsers stroke={1.5} />,
+        icon: <NavbarIcon icon={IconUsers} />,
         to: "/friends",
         enabled: !isLoggedOut,
       },
-      { label: "曲目查询", icon: <IconMusic stroke={1.5} />, to: "/songs", enabled: true },
-      { label: "收藏品查询", icon: <IconAward stroke={1.5} />, to: "/collections", enabled: true },
+      { label: "曲目查询", icon: <NavbarIcon icon={IconMusic} />, to: "/songs", enabled: true },
+      {
+        label: "收藏品查询",
+        icon: <NavbarIcon icon={IconAward} />,
+        to: "/collections",
+        enabled: true,
+      },
       {
         label: "登录账号",
-        icon: <IconDoorEnter stroke={1.5} />,
+        icon: <NavbarIcon icon={IconDoorEnter} />,
         to: "/login",
         enabled: isLoggedOut,
         divider: true,
       },
       {
         label: "新用户注册",
-        icon: <IconTransferIn stroke={1.5} />,
+        icon: <NavbarIcon icon={IconTransferIn} />,
         to: "/register",
         enabled: isLoggedOut,
       },
       {
         label: "曲目别名投票",
-        icon: <IconGavel stroke={1.5} />,
+        icon: <NavbarIcon icon={IconGavel} />,
         to: "/alias/vote",
         enabled: !isLoggedOut,
         divider: true,
       },
       {
         label: "开发者面板",
-        icon: <IconCode stroke={1.5} />,
+        icon: <NavbarIcon icon={IconCode} />,
         to: "/developer",
         enabled: !isLoggedOut && checkPermission(UserPermission.Developer),
       },
       {
         label: "申请成为开发者",
-        icon: <IconCode stroke={1.5} />,
+        icon: <NavbarIcon icon={IconCode} />,
         to: "/developer/apply",
         enabled: !(isLoggedOut || checkPermission(UserPermission.Developer)),
       },
       {
         label: "管理面板",
-        icon: <IconTable stroke={1.5} />,
+        icon: <NavbarIcon icon={IconTable} />,
         to: "/admin/panel",
         enabled: checkPermission(UserPermission.Administrator),
         divider: true,
       },
       {
         label: "系统设置",
-        icon: <IconSettings2 stroke={1.5} />,
+        icon: <NavbarIcon icon={IconSettings2} />,
         to: "/admin/settings",
         enabled: checkPermission(UserPermission.Administrator),
       },
@@ -139,7 +150,7 @@ export default function Navbar({ style, onClose }: NavbarProps) {
         <Container>
           <NavbarButton
             label="帮助文档"
-            icon={<IconHelp stroke={1.5} />}
+            icon={<NavbarIcon icon={IconHelp} />}
             to="/docs"
             onClose={onClose}
           />
