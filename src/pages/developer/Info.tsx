@@ -147,7 +147,7 @@ const DeveloperInfoContent = () => {
           <Button
             size="sm"
             component="a"
-            href="https://qm.qq.com/q/LiwJxkD6sS"
+            href="https://lxn.sh/mp/qq-dev"
             target="_blank"
             rel="noreferrer"
             leftSection={<Icon path={mdiQqchat} size={0.8} />}
