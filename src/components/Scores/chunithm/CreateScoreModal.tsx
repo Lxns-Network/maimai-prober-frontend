@@ -20,6 +20,7 @@ import { openConfirmModal, openRetryModal } from "@/utils/modal.tsx";
 import { DatesProvider, DateTimePicker } from "@mantine/dates";
 import { notifications } from "@mantine/notifications";
 import { useCreatePlayerScores } from "@/hooks/mutations/usePlayerMutations.ts";
+import { useNextResourceVersion } from "@/hooks/queries/useSiteConfig.ts";
 import { SongCombobox } from "../../SongCombobox.tsx";
 import "dayjs/locale/zh-cn";
 import { SongDisabledIndicator } from "../../SongDisabledIndicator.tsx";
@@ -51,6 +52,7 @@ export const ChunithmCreateScoreModalContent = ({
   onClose,
 }: CreateScoreModalProps) => {
   const { songList } = useSongListStore(useShallow((state) => ({ songList: state.chunithm })));
+  const nextVersion = useNextResourceVersion("chunithm");
   const { mutate: mutateCreateScores } = useCreatePlayerScores();
   const [uploading, setUploading] = useState(false);
   const computedColorScheme = useComputedColorScheme("light");
@@ -124,7 +126,11 @@ export const ChunithmCreateScoreModalContent = ({
   };
 
   const song = form.values.id ? songList.find(form.values.id) : null;
-  const difficulties = song?.difficulties ?? null;
+  const difficulties = song
+    ? nextVersion === null
+      ? song.difficulties
+      : song.difficulties.filter((d) => d.version < nextVersion)
+    : null;
   const { setValues } = form;
 
   useEffect(() => {
@@ -166,8 +172,13 @@ export const ChunithmCreateScoreModalContent = ({
         <Box flex={1}>
           <SongCombobox
             value={form.values.id || 0}
+            excludeUnreleased
             onOptionSubmit={(value) => {
-              form.setValues({ id: value, difficulty: score?.level_index.toString() ?? null });
+              const isSameSong = value === score?.id;
+              form.setValues({
+                id: value,
+                difficulty: isSameSong ? (score?.level_index.toString() ?? null) : null,
+              });
             }}
             label="曲目"
             mb="sm"

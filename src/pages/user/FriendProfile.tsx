@@ -55,6 +55,8 @@ import { usePlayer } from "@/hooks/queries/usePlayer";
 import { useScores } from "@/hooks/queries/useScores";
 import { useUser } from "@/hooks/queries/useUser";
 import { BestsGroup } from "@/pages/user/Scores/bests/ScoreBestsSection";
+import { useActiveResourceVersion } from "@/hooks/queries/useSiteConfig.ts";
+import { getMaimaiBest15Subtitle } from "@/utils/maimai/rating.ts";
 import { useFriendRelationship } from "@/hooks/queries/useFriends";
 import { useFriendBests, useFriendHeatmap, useFriendScores } from "@/hooks/queries/useFriendScores";
 import { formatDateTime } from "@/utils/time";
@@ -161,10 +163,15 @@ const BestsGroups = ({
   bests: FriendBests;
   renderFooter?: (score: AnyScore) => ReactNode;
 }) => {
+  const activeMaimaiVersion = useActiveResourceVersion("maimai");
   const groups: { title: string; subtitle: string; scores: AnyScore[] }[] =
     "dx" in bests
       ? [
-          { title: "Best 15", subtitle: "现版本最佳曲目", scores: bests.dx },
+          {
+            title: "Best 15",
+            subtitle: getMaimaiBest15Subtitle(activeMaimaiVersion),
+            scores: bests.dx,
+          },
           { title: "Best 35", subtitle: "旧版本最佳曲目", scores: bests.standard },
         ]
       : [

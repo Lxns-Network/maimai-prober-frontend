@@ -10,7 +10,7 @@ import {
   Text,
   ThemeIcon,
 } from "@mantine/core";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { MaimaiDifficultyProps, MaimaiSongProps } from "@/utils/api/song/maimai.ts";
 import {
   IconArrowBigDownFilled,
@@ -20,6 +20,7 @@ import {
 import { ChunithmDifficultyProps, ChunithmSongProps } from "@/utils/api/song/chunithm.ts";
 import { getSong } from "@/utils/api/song/song.tsx";
 import useGame from "@/hooks/useGame.ts";
+import { useActiveResourceVersion, useNextResourceVersion } from "@/hooks/queries/useSiteConfig.ts";
 import { useBackDismiss } from "@/hooks/useBackDismiss.ts";
 
 interface RatingHistoryModalProps {
@@ -30,7 +31,7 @@ interface RatingHistoryModalProps {
 }
 
 const HISTORY_VERSION_LIST = {
-  maimai: [20000, 21000, 22000, 23000, 24000, 25000, 25500],
+  maimai: [20000, 21000, 22000, 23000, 24000, 25000, 25500, 26000],
   chunithm: [20000, 20500, 22000, 23000, 24000],
 };
 
@@ -43,9 +44,14 @@ export const RatingHistoryModal = ({
   useBackDismiss(opened, onClose);
 
   const [game] = useGame();
-  const [ratings, setRatings] = useState<number[]>([]);
+  const [ratings, setRatings] = useState<(number | null)[]>([]);
+  const activeVersion = useActiveResourceVersion(game);
+  const nextVersion = useNextResourceVersion(game);
 
-  const versions = HISTORY_VERSION_LIST[game];
+  const versions = useMemo(() => {
+    const filtered = HISTORY_VERSION_LIST[game].filter((v) => v <= activeVersion);
+    return filtered.length > 0 ? filtered : HISTORY_VERSION_LIST[game];
+  }, [game, activeVersion]);
   const ratio = {
     maimai: 332 / 160,
     chunithm: 760 / 336,
@@ -54,42 +60,40 @@ export const RatingHistoryModal = ({
   const fetchRatings = useCallback(async () => {
     if (!song || !difficulty) return;
 
+    if (
+      nextVersion !== null &&
+      (song.version >= nextVersion || difficulty.version >= nextVersion)
+    ) {
+      setRatings(versions.map(() => null));
+      return;
+    }
+
     const data = await Promise.all(
       versions.map((version) => {
         if (version < Math.max(...versions.filter((n) => n <= song.version))) {
           return Promise.resolve(null);
-        }
-        if (version >= versions[versions.length - 1]) {
-          return Promise.resolve(song);
         }
         return getSong(game, song.id, version);
       }),
     );
 
     setRatings(
-      data.map((song: MaimaiSongProps | ChunithmSongProps | null, i: number) => {
-        let previousDifficulties: (MaimaiDifficultyProps | ChunithmDifficultyProps)[] | undefined,
-          currentDifficulties: (MaimaiDifficultyProps | ChunithmDifficultyProps)[] | undefined;
-        if (game === "maimai") {
-          const d = difficulty as MaimaiDifficultyProps;
-          song = song as MaimaiSongProps;
-          previousDifficulties = (data[i - 1] as MaimaiSongProps | null)?.difficulties[
-            d.type as keyof MaimaiSongProps["difficulties"]
-          ];
-          currentDifficulties = song?.difficulties[d.type as keyof MaimaiSongProps["difficulties"]];
-        } else {
-          song = song as ChunithmSongProps;
-          previousDifficulties = (data[i - 1] as ChunithmSongProps | null)?.difficulties;
-          currentDifficulties = song?.difficulties;
+      data.map((item: MaimaiSongProps | ChunithmSongProps | null) => {
+        if (!item) return null;
+        const currentDifficulties =
+          game === "maimai"
+            ? (item as MaimaiSongProps).difficulties[
+                (difficulty as MaimaiDifficultyProps).type as keyof MaimaiSongProps["difficulties"]
+              ]
+            : (item as ChunithmSongProps).difficulties;
+        if (!currentDifficulties || difficulty.difficulty >= currentDifficulties.length) {
+          return null;
         }
-
-        if (!song && data[i - 1] && previousDifficulties?.[difficulty.difficulty])
-          return -Math.abs(previousDifficulties[difficulty.difficulty].level_value); // 设为负数表示删除曲，但保留定数
-        if (!song || difficulty.difficulty >= currentDifficulties.length) return 0;
-        return currentDifficulties[difficulty.difficulty].level_value;
+        const levelValue = currentDifficulties[difficulty.difficulty].level_value;
+        return levelValue > 0 ? levelValue : null;
       }),
     );
-  }, [song, difficulty, versions, game]);
+  }, [song, difficulty, versions, game, nextVersion]);
 
   useEffect(() => {
     if (!opened) return;
@@ -108,56 +112,69 @@ export const RatingHistoryModal = ({
         <Modal.Body>
           <ScrollArea startScrollPosition={{ x: versions.length * 100 }}>
             <Flex mb="xs" justify="center" w={versions.length * 100}>
-              {versions.map((version, index) => (
-                <Stack key={version} gap="xs">
-                  {ratings[index] ? (
-                    <>
-                      <AspectRatio ratio={ratio}>
-                        <Image w={100} src={`/assets/${game}/version/${version}.webp`} />
-                      </AspectRatio>
-                      <Divider />
-                      <Group justify="center" gap={4}>
-                        <Text fw={index === ratings.length - 1 ? "bold" : "normal"}>
-                          {ratings[index] >= 0 ? ratings[index].toFixed(1) : "-"}
+              {versions.map((version, index) => {
+                const rating = ratings[index];
+                let prevRating: number | null = null;
+                if (rating != null) {
+                  for (let j = index - 1; j >= 0; j--) {
+                    if (ratings[j] != null) {
+                      prevRating = ratings[j];
+                      break;
+                    }
+                  }
+                }
+
+                return (
+                  <Stack key={version} gap="xs">
+                    {rating != null ? (
+                      <>
+                        <AspectRatio ratio={ratio}>
+                          <Image w={100} src={`/assets/${game}/version/${version}.webp`} />
+                        </AspectRatio>
+                        <Divider />
+                        <Group justify="center" gap={4}>
+                          <Text fw={index === ratings.length - 1 ? "bold" : "normal"}>
+                            {rating.toFixed(1)}
+                          </Text>
+                          {prevRating != null && (
+                            <>
+                              {rating > prevRating && (
+                                <ThemeIcon variant="subtle" size="xs" c="green">
+                                  <IconArrowBigUpFilled />
+                                </ThemeIcon>
+                              )}
+                              {rating < prevRating && (
+                                <ThemeIcon variant="subtle" size="xs" c="red">
+                                  <IconArrowBigDownFilled />
+                                </ThemeIcon>
+                              )}
+                              {rating === prevRating && (
+                                <ThemeIcon variant="subtle" size="xs" c="gray">
+                                  <IconArrowBigRightFilled />
+                                </ThemeIcon>
+                              )}
+                            </>
+                          )}
+                        </Group>
+                      </>
+                    ) : (
+                      <>
+                        <AspectRatio ratio={ratio}>
+                          <Image
+                            w={100}
+                            opacity={0.3}
+                            src={`/assets/${game}/version/${version}.webp`}
+                          />
+                        </AspectRatio>
+                        <Divider />
+                        <Text opacity={0.3} ta="center">
+                          /
                         </Text>
-                        {ratings[index] >= 0 && index - 1 >= 0 && ratings[index - 1] && (
-                          <>
-                            {ratings[index] > Math.abs(ratings[index - 1]) && (
-                              <ThemeIcon variant="subtle" size="xs" c="green">
-                                <IconArrowBigUpFilled />
-                              </ThemeIcon>
-                            )}
-                            {ratings[index] < Math.abs(ratings[index - 1]) && (
-                              <ThemeIcon variant="subtle" size="xs" c="red">
-                                <IconArrowBigDownFilled />
-                              </ThemeIcon>
-                            )}
-                            {ratings[index] === Math.abs(ratings[index - 1]) && (
-                              <ThemeIcon variant="subtle" size="xs" c="gray">
-                                <IconArrowBigRightFilled />
-                              </ThemeIcon>
-                            )}
-                          </>
-                        )}
-                      </Group>
-                    </>
-                  ) : (
-                    <>
-                      <AspectRatio ratio={ratio}>
-                        <Image
-                          w={100}
-                          opacity={0.3}
-                          src={`/assets/${game}/version/${version}.webp`}
-                        />
-                      </AspectRatio>
-                      <Divider />
-                      <Text opacity={0.3} ta="center">
-                        /
-                      </Text>
-                    </>
-                  )}
-                </Stack>
-              ))}
+                      </>
+                    )}
+                  </Stack>
+                );
+              })}
             </Flex>
           </ScrollArea>
         </Modal.Body>

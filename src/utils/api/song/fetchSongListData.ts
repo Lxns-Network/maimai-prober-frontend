@@ -37,7 +37,7 @@ export async function fetchSongListData<T extends SongListData>(
     // 缓存不可用时继续请求资源。
   }
 
-  const response = await fetchAPI(`${game}/song/list`, { method: "GET" });
+  const response = await fetchAPI(`${game}/song/list?all=true`, { method: "GET" });
   if (!response.ok) {
     throw new APIError("获取曲目列表失败", { status: response.status });
   }

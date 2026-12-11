@@ -33,7 +33,7 @@ describe.each([
       localStorage.setItem(`${game}_songs_hash`, "hash");
       localStorage.setItem(`${game}_songs`, cached);
       await expect(create().fetch("hash")).resolves.toEqual(songData.songs);
-      expect(fetchAPI).toHaveBeenCalledWith(`${game}/song/list`, { method: "GET" });
+      expect(fetchAPI).toHaveBeenCalledWith(`${game}/song/list?all=true`, { method: "GET" });
     },
   );
 

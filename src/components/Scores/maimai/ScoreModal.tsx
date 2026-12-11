@@ -96,6 +96,7 @@ export const MaimaiScoreModalContent = ({
         defaultAchievements={score.achievements}
         defaultDeluxeRating={score.dx_rating}
         defaultLevelValue={difficulty?.level_value}
+        defaultAllPerfect={score.fc === "ap" || score.fc === "app"}
         opened={calculatorOpened}
         onClose={() => setCalculatorOpened(false)}
       />

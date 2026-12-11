@@ -19,6 +19,7 @@ import type { Game } from "@/types/game";
 import { ChunithmScoreProps, MaimaiScoreProps } from "@/types/score";
 import useCreateScoreStore from "@/hooks/useCreateScoreStore.ts";
 import { usePlayer } from "@/hooks/queries/usePlayer.ts";
+import { useNextResourceVersion } from "@/hooks/queries/useSiteConfig.ts";
 import { useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "@/hooks/queries/queryKeys.ts";
 import { MaimaiDifficultyProps } from "@/utils/api/song/maimai";
@@ -44,6 +45,9 @@ export const ScoreModalMenu = ({
   const queryClient = useQueryClient();
 
   const { player } = usePlayer(game);
+  const nextVersion = useNextResourceVersion(game);
+  const isUnreleased =
+    nextVersion !== null && difficulty != null && difficulty.version >= nextVersion;
 
   const deleteScoreMutation = useDeletePlayerScore();
   const deleteScoreHistoryMutation = useDeletePlayerScoreHistory();
@@ -165,7 +169,7 @@ export const ScoreModalMenu = ({
           </Menu.Item>
         )}
         <Menu.Item
-          disabled={!player}
+          disabled={!player || isUnreleased}
           leftSection={<IconPlus size={20} stroke={1.5} />}
           onClick={() => {
             onClose && onClose();

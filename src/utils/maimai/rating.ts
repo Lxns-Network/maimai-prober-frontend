@@ -63,11 +63,25 @@ export const maimaiCoefficientDict: Record<number, number> = {
   100.5: 22.2,
 };
 
+export const MAIMAI_ALL_PERFECT_MIN_ACHIEVEMENT = 100.5;
+export const MAIMAI_ALL_PERFECT_BONUS = 1;
+
+export function getMaimaiBest15Subtitle(activeVersion: number): string {
+  return activeVersion >= 26000 ? "现版本及上一版本最佳曲目" : "现版本最佳曲目";
+}
+
+export function getMaimaiAllPerfectBonus(allPerfect: boolean, achievementRate: number): number {
+  return allPerfect && achievementRate >= MAIMAI_ALL_PERFECT_MIN_ACHIEVEMENT
+    ? MAIMAI_ALL_PERFECT_BONUS
+    : 0;
+}
+
 /**
  * 计算单曲结算 DX Rating（未截断浮点值）。
  *
- * 契约与规则（与后端 CalculateRating 一致）：
- * - 计算公式：`DX Rating = (min(achievementRate, 100.5) / 100) * levelCoefficient * chartConstant`。
+ * 契约与规则（与后端 CalculateRatingWithBonus 一致）：
+ * - 计算公式：`DX Rating = (min(achievementRate, 100.5) / 100) * levelCoefficient * chartConstant + bonus`。
+ * - 非正定数或达成率直接返回 `0`，不叠加 `bonus`。
  * - 达成率封顶：有效达成率上限截断为 100.5000%（`Math.min(achievementRate, 100.5)`），即使取得 101.0000%
  *   理论值（All Perfect+），参与乘算的达成率最高仍为 1.005，系数维持最高档 `22.4`。
  * - 档位系数匹配：升序遍历 {@link maimaiCoefficientDict} 查找首个满足 `achievementRate < rate` 的档位；
@@ -76,20 +90,57 @@ export const maimaiCoefficientDict: Record<number, number> = {
  *
  * @param chartConstant 谱面定数（单位：定数）
  * @param achievementRate 达成率百分比（单位：%，范围 0 ~ 101.0000）
+ * @param bonus 额外整型加成（如 26000 版本的 ALL PERFECT +1），默认为 0
  * @returns 单曲 DX Rating（单位：Rating，未截断浮点数）
  */
-export function calculateMaimaiRating(chartConstant: number, achievementRate: number): number {
+export function calculateMaimaiRating(
+  chartConstant: number,
+  achievementRate: number,
+  bonus = 0,
+): number {
+  if (chartConstant <= 0 || achievementRate <= 0) {
+    return 0;
+  }
   let levelCoefficient = 22.4;
   for (const rate of Object.keys(maimaiCoefficientDict)
     .map(Number)
-    .sort((a, b) => a - b)) {
+    .sort((left, right) => left - right)) {
     if (achievementRate < rate) {
       levelCoefficient = maimaiCoefficientDict[rate];
       break;
     }
   }
   const clamped = Math.min(achievementRate, 100.5);
-  return (clamped / 100) * levelCoefficient * chartConstant;
+  return (clamped / 100) * levelCoefficient * chartConstant + bonus;
+}
+
+export function requiredMaimaiAchievement(
+  chartConstant: number,
+  targetRating: number,
+  allPerfect = false,
+): number | null {
+  if (chartConstant <= 0 || !Number.isFinite(targetRating) || targetRating < 0) {
+    return null;
+  }
+  const maxBonus = getMaimaiAllPerfectBonus(allPerfect, 101);
+  if (calculateMaimaiRating(chartConstant, 101, maxBonus) < targetRating) {
+    return null;
+  }
+  let low = 0;
+  let high = 1010000;
+  let answer = high;
+  while (high >= low) {
+    const middle = Math.floor((high + low) / 2);
+    const rate = middle / 10000;
+    const bonus = getMaimaiAllPerfectBonus(allPerfect, rate);
+    if (calculateMaimaiRating(chartConstant, rate, bonus) >= targetRating) {
+      answer = middle;
+      high = middle - 1;
+    } else {
+      low = middle + 1;
+    }
+  }
+  return answer / 10000;
 }
 
 function ceilTo01(value: number): number {

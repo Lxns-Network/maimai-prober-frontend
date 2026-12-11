@@ -21,6 +21,7 @@ import { openConfirmModal, openRetryModal } from "@/utils/modal.tsx";
 import { DatesProvider, DateTimePicker } from "@mantine/dates";
 import { notifications } from "@mantine/notifications";
 import { useCreatePlayerScores } from "@/hooks/mutations/usePlayerMutations.ts";
+import { useNextResourceVersion } from "@/hooks/queries/useSiteConfig.ts";
 import { SongCombobox } from "../../SongCombobox.tsx";
 import "dayjs/locale/zh-cn";
 import { SongDisabledIndicator } from "../../SongDisabledIndicator.tsx";
@@ -49,6 +50,7 @@ interface CreateScoreModalProps {
 
 export const MaimaiCreateScoreContent = ({ score, onSubmit, onClose }: CreateScoreModalProps) => {
   const { songList } = useSongListStore(useShallow((state) => ({ songList: state.maimai })));
+  const nextVersion = useNextResourceVersion("maimai");
   const { mutate: mutateCreateScores } = useCreatePlayerScores();
   const [uploading, setUploading] = useState(false);
 
@@ -124,9 +126,14 @@ export const MaimaiCreateScoreContent = ({ score, onSubmit, onClose }: CreateSco
   };
 
   const song = form.values.id ? songList.find(form.values.id) : null;
+  const filterReleased = <T extends { version: number }>(items: T[]) =>
+    nextVersion === null ? items : items.filter((item) => item.version < nextVersion);
+  const standardDifficulties = song ? filterReleased(song.difficulties.standard) : [];
+  const dxDifficulties = song ? filterReleased(song.difficulties.dx) : [];
+  const utageDifficulties = song ? filterReleased(song.difficulties.utage) : [];
   const difficulties =
     song && form.values.type
-      ? song.difficulties[form.values.type as keyof MaimaiDifficultiesProps]
+      ? filterReleased(song.difficulties[form.values.type as keyof MaimaiDifficultiesProps])
       : null;
   const { setValues, reset } = form;
 
@@ -173,11 +180,13 @@ export const MaimaiCreateScoreContent = ({ score, onSubmit, onClose }: CreateSco
         <Box flex={1}>
           <SongCombobox
             value={form.values.id || 0}
+            excludeUnreleased
             onOptionSubmit={(value) => {
+              const isSameSong = value === score?.id;
               form.setValues({
                 id: value,
-                type: score?.type ?? null,
-                difficulty: score?.level_index.toString() ?? null,
+                type: isSameSong ? (score?.type ?? null) : null,
+                difficulty: isSameSong ? (score?.level_index.toString() ?? null) : null,
               });
             }}
             label="曲目"
@@ -188,18 +197,19 @@ export const MaimaiCreateScoreContent = ({ score, onSubmit, onClose }: CreateSco
           <Input.Wrapper label="谱面类型" mb="xs" withAsterisk {...form.getInputProps("type")}>
             <Chip.Group
               {...form.getInputProps("type")}
-              onChange={(type) =>
+              onChange={(type) => {
+                const isSameChartType = form.values.id === score?.id && type === score?.type;
                 form.setValues({
                   type: type as string,
-                  difficulty: score?.level_index.toString() ?? null,
-                })
-              }
+                  difficulty: isSameChartType ? (score?.level_index.toString() ?? null) : null,
+                });
+              }}
             >
               <Group>
                 <Chip
                   size="xs"
                   value="standard"
-                  disabled={!song || song.difficulties.standard.length === 0}
+                  disabled={!song || standardDifficulties.length === 0}
                 >
                   标准
                 </Chip>
@@ -207,11 +217,11 @@ export const MaimaiCreateScoreContent = ({ score, onSubmit, onClose }: CreateSco
                   size="xs"
                   value="dx"
                   color="orange"
-                  disabled={!song || song.difficulties.dx.length === 0}
+                  disabled={!song || dxDifficulties.length === 0}
                 >
                   DX
                 </Chip>
-                {song && isMaimaiUtageSongId(song.id) && (
+                {song && isMaimaiUtageSongId(song.id) && utageDifficulties.length > 0 && (
                   <Chip size="xs" value="utage" color="rgb(234,61,232)">
                     U·TA·GE
                   </Chip>
@@ -258,7 +268,7 @@ export const MaimaiCreateScoreContent = ({ score, onSubmit, onClose }: CreateSco
             decimalScale={4}
             suffix="%"
             min={0}
-            max={difficulties && difficulties[0].is_buddy ? 202 : 101}
+            max={difficulties?.[0]?.is_buddy ? 202 : 101}
             withAsterisk
             {...form.getInputProps("achievements")}
           />

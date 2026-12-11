@@ -7,12 +7,14 @@ import { toHiragana, toKatakana } from "wanakana";
 import useSongListStore from "../hooks/useSongListStore.ts";
 import useAliasListStore from "../hooks/useAliasListStore.ts";
 import useGame from "@/hooks/useGame.ts";
+import { useNextResourceVersion } from "@/hooks/queries/useSiteConfig.ts";
 import { VirtualizedCombobox } from "./VirtualizedCombobox.tsx";
 import { isMaimaiUtageSongId, isWorldsEndSongId } from "@/utils/score.ts";
 
 interface SongComboboxProps extends InputBaseProps, ElementProps<"input", keyof InputBaseProps> {
   value?: number;
   searchValue?: string;
+  excludeUnreleased?: boolean;
   onSearchChange?: (search: string) => void;
   onSongsChange?: (songs: (MaimaiSongProps | ChunithmSongProps)[]) => void;
   onOptionSubmit?: (value: number) => void;
@@ -90,12 +92,14 @@ const ITEM_HEIGHT = 52;
 export const SongCombobox = ({
   value,
   searchValue,
+  excludeUnreleased = false,
   onSearchChange,
   onSongsChange,
   onOptionSubmit,
   ...others
 }: SongComboboxProps) => {
   const [game] = useGame();
+  const nextResourceVersion = useNextResourceVersion(game);
   const [internalSearch, setInternalSearch] = useState("");
   const search = searchValue ?? internalSearch;
   const [debouncedSearch] = useDebouncedValue(search, 200);
@@ -104,7 +108,12 @@ export const SongCombobox = ({
 
   const songList = useSongListStore((state) => state[game]);
   const aliases = getAliasList(game).aliases;
-  const songs = songList?.songs;
+  const nextVersion = excludeUnreleased ? nextResourceVersion : null;
+  const songs = useMemo(() => {
+    if (!songList?.songs) return undefined;
+    if (nextVersion === null) return songList.songs;
+    return songList.songs.filter((song) => song.version < nextVersion);
+  }, [songList?.songs, nextVersion]);
   const searchIndex = useMemo(
     () => (songs ? buildSearchIndex(songs, aliases) : []),
     [aliases, songs],
@@ -125,9 +134,9 @@ export const SongCombobox = ({
   );
 
   useEffect(() => {
-    if (!songList) return;
-    onSongsChange && onSongsChange(search.length === 0 ? songList.songs : filteredSongs);
-  }, [filteredSongs, onSongsChange, search.length, songList]);
+    if (!songs) return;
+    onSongsChange && onSongsChange(search.length === 0 ? songs : filteredSongs);
+  }, [filteredSongs, onSongsChange, search.length, songs]);
 
   useEffect(() => {
     if (searchValue !== undefined) return;

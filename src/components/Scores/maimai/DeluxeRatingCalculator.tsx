@@ -1,13 +1,31 @@
-import { Chip, Group, Modal, NumberInput, ScrollArea, Stack, Table, Text } from "@mantine/core";
+import {
+  Chip,
+  Group,
+  Modal,
+  NumberInput,
+  ScrollArea,
+  Stack,
+  Switch,
+  Table,
+  Text,
+} from "@mantine/core";
 import { useEffect, useState } from "react";
 import classes from "./DeluxeRatingCalculator.module.css";
 import { useBackDismiss } from "@/hooks/useBackDismiss.ts";
-import { calculateMaimaiRating, maimaiCoefficientDict } from "@/utils/maimai/rating.ts";
+import { useActiveResourceVersion } from "@/hooks/queries/useSiteConfig.ts";
+import {
+  calculateMaimaiRating,
+  getMaimaiAllPerfectBonus,
+  MAIMAI_ALL_PERFECT_MIN_ACHIEVEMENT,
+  maimaiCoefficientDict,
+  requiredMaimaiAchievement,
+} from "@/utils/maimai/rating.ts";
 
 interface DeluxeRatingCalculatorProps {
   defaultAchievements?: number;
   defaultDeluxeRating?: number;
   defaultLevelValue?: number;
+  defaultAllPerfect?: boolean;
   opened: boolean;
   onClose: () => void;
 }
@@ -22,73 +40,85 @@ export const DeluxeRatingCalculator = ({
   defaultAchievements,
   defaultLevelValue,
   defaultDeluxeRating,
+  defaultAllPerfect = false,
   opened,
   onClose,
 }: DeluxeRatingCalculatorProps) => {
   useBackDismiss(opened, onClose);
 
+  const activeVersion = useActiveResourceVersion("maimai");
+  const supportsAllPerfectBonus = activeVersion >= 26000;
+
   const [achievements, setAchievements] = useState(defaultAchievements);
   const [deluxeRating, setDeluxeRating] = useState(defaultDeluxeRating);
   const [levelValue, setLevelValue] = useState(defaultLevelValue);
+  const [allPerfect, setAllPerfect] = useState(defaultAllPerfect);
   const [rows, setRows] = useState<RowProps[]>([]);
   const [method, setMethod] = useState("level_value");
+  const effectiveAllPerfect = supportsAllPerfectBonus && allPerfect;
+  const isAchievementsBelowAp =
+    method === "achievements" && (achievements || 0) < MAIMAI_ALL_PERFECT_MIN_ACHIEVEMENT;
 
   useEffect(() => {
-    const newRows = [];
+    const newRows: RowProps[] = [];
     if (method === "level_value") {
-      for (const achievements of Object.keys(maimaiCoefficientDict).map(Number)) {
+      for (const achievementRate of Object.keys(maimaiCoefficientDict).map(Number)) {
+        const bonus = getMaimaiAllPerfectBonus(effectiveAllPerfect, achievementRate);
         newRows.push({
           levelValue: levelValue || 0,
-          achievements: achievements,
-          deluxeRating: calculateMaimaiRating(levelValue || 0, achievements),
+          achievements: achievementRate,
+          deluxeRating: calculateMaimaiRating(levelValue || 0, achievementRate, bonus),
         });
       }
-      newRows.sort((a, b) => b.deluxeRating - a.deluxeRating);
+      newRows.sort((left, right) => right.deluxeRating - left.deluxeRating);
     } else if (method === "achievements") {
-      for (let i = 10; i <= 150; i++) {
+      const achievementRate = achievements || 0;
+      const bonus = getMaimaiAllPerfectBonus(effectiveAllPerfect, achievementRate);
+      for (let levelInt = 10; levelInt <= 150; levelInt++) {
         newRows.push({
-          levelValue: i / 10,
-          achievements: achievements || 0,
-          deluxeRating: calculateMaimaiRating(i / 10, achievements || 0),
+          levelValue: levelInt / 10,
+          achievements: achievementRate,
+          deluxeRating: calculateMaimaiRating(levelInt / 10, achievementRate, bonus),
         });
       }
-      newRows.sort((a, b) => b.deluxeRating - a.deluxeRating);
+      newRows.sort((left, right) => right.deluxeRating - left.deluxeRating);
     } else if (method === "dx_rating") {
-      for (let i = 10; i <= 150; i++) {
-        if (calculateMaimaiRating(i / 10, 101) < (deluxeRating || 0)) continue;
-        let l = 0,
-          r = 1010000,
-          ans = r;
-        while (r >= l) {
-          const mid = Math.floor((r + l) / 2);
-          if (calculateMaimaiRating(i / 10, mid / 10000) >= (deluxeRating || 0)) {
-            ans = mid;
-            r = mid - 1;
-          } else {
-            l = mid + 1;
-          }
-        }
+      const targetRating = deluxeRating || 0;
+      for (let levelInt = 10; levelInt <= 150; levelInt++) {
+        const currentLevel = levelInt / 10;
+        const requiredRate = requiredMaimaiAchievement(
+          currentLevel,
+          targetRating,
+          effectiveAllPerfect,
+        );
+        if (requiredRate === null) continue;
+        const requiredScaled = Math.round(requiredRate * 10000);
         if (
           !newRows.length ||
-          Math.round(newRows[newRows.length - 1].achievements * 10000) !== ans
+          Math.round(newRows[newRows.length - 1].achievements * 10000) !== requiredScaled
         ) {
+          const bonus = getMaimaiAllPerfectBonus(effectiveAllPerfect, requiredRate);
           newRows.push({
-            levelValue: i / 10,
-            achievements: ans / 10000,
-            deluxeRating: calculateMaimaiRating(i / 10, ans / 10000),
+            levelValue: currentLevel,
+            achievements: requiredRate,
+            deluxeRating: calculateMaimaiRating(currentLevel, requiredRate, bonus),
           });
         }
       }
-      newRows.sort((a, b) => b.achievements - a.achievements);
+      newRows.sort((left, right) => right.achievements - left.achievements);
     }
     setRows(newRows);
-  }, [method, achievements, deluxeRating, levelValue]);
+  }, [method, achievements, deluxeRating, levelValue, effectiveAllPerfect]);
 
   useEffect(() => {
+    if (!opened) return;
     setAchievements(defaultAchievements);
-    setDeluxeRating(parseInt(String(defaultDeluxeRating)));
+    setDeluxeRating(
+      defaultDeluxeRating === undefined ? undefined : Math.floor(defaultDeluxeRating),
+    );
     setLevelValue(defaultLevelValue);
-  }, [defaultAchievements, defaultDeluxeRating, defaultLevelValue]);
+    setAllPerfect(defaultAllPerfect);
+  }, [opened, defaultAchievements, defaultDeluxeRating, defaultLevelValue, defaultAllPerfect]);
 
   return (
     <Modal.Root opened={opened} onClose={onClose} centered>
@@ -150,6 +180,15 @@ export const DeluxeRatingCalculator = ({
                 onChange={(value) => {
                   if (typeof value === "number") setDeluxeRating(value);
                 }}
+              />
+            )}
+            {supportsAllPerfectBonus && (
+              <Switch
+                label="ALL PERFECT (+1)"
+                description="仅 100.5000% 及以上达成率生效"
+                disabled={isAchievementsBelowAp}
+                checked={allPerfect && !isAchievementsBelowAp}
+                onChange={(event) => setAllPerfect(event.currentTarget.checked)}
               />
             )}
             <ScrollArea h={300}>

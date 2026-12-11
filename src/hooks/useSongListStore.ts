@@ -19,8 +19,8 @@ const useSongListStore = create<SongListState>((set) => ({
     const maimai = new MaimaiSongList();
     const chunithm = new ChunithmSongList();
     await Promise.all([
-      maimai.fetch(hashes?.maimai?.songs),
-      chunithm.fetch(hashes?.chunithm?.songs),
+      maimai.fetch(hashes?.maimai?.allSongs),
+      chunithm.fetch(hashes?.chunithm?.allSongs),
     ]);
 
     set({ maimai, chunithm });

@@ -1,4 +1,4 @@
-import { useCallback, useState, useEffect } from "react";
+import { useCallback, useState, useMemo } from "react";
 import { MaimaiRatingTrend, MaimaiRatingTrendProps } from "./maimai/RatingTrend.tsx";
 import { ChunithmRatingTrend, ChunithmRatingTrendProps } from "./chunithm/RatingTrend.tsx";
 import {
@@ -20,6 +20,7 @@ import {
 import { openRetryModal } from "@/utils/modal.tsx";
 import { useUpdatePlayerData } from "@/hooks/mutations/usePlayerMutations.ts";
 import { usePlayerRatingTrend } from "@/hooks/queries/usePlayerRatingTrend.ts";
+import { useActiveResourceVersion, useSiteConfig } from "@/hooks/queries/useSiteConfig.ts";
 import { MaimaiPlayerContent } from "./maimai/PlayerContent.tsx";
 import classes from "./PlayerModal.module.css";
 import { IconDots, IconEdit } from "@tabler/icons-react";
@@ -117,6 +118,10 @@ interface ModalProps {
 const versionData = {
   maimai: [
     {
+      title: "舞萌DX 2027",
+      version: 26000,
+    },
+    {
       title: "舞萌DX 2026",
       version: 25500,
     },
@@ -157,8 +162,24 @@ export const PlayerModal = ({ game, player, opened, onClose }: ModalProps) => {
   useBackDismiss(opened, () => onClose());
   const { invalidate, setData: setPlayerData } = usePlayer(game);
   const { mutate: updatePlayer } = useUpdatePlayerData();
-  const [version, setVersion] = useState<number>(0);
-  const { trend, isLoading: fetching } = usePlayerRatingTrend(game, version);
+  const [selectedVersion, setSelectedVersion] = useState<{ game: Game; value: number }>({
+    game,
+    value: 0,
+  });
+  const { isLoading: isSiteConfigLoading } = useSiteConfig();
+  const activeVersion = useActiveResourceVersion(game);
+  const availableVersions = useMemo(() => {
+    const filtered = versionData[game].filter((item) => item.version <= activeVersion);
+    return filtered.length > 0 ? filtered : versionData[game];
+  }, [game, activeVersion]);
+  const version =
+    selectedVersion.game === game &&
+    availableVersions.some((item) => item.version === selectedVersion.value)
+      ? selectedVersion.value
+      : opened && !isSiteConfigLoading
+        ? availableVersions[0].version
+        : 0;
+  const { trend, isLoading: fetching } = usePlayerRatingTrend(game, opened ? version : 0);
   const combobox = useCombobox({
     onDropdownClose: () => combobox.resetSelectedOption(),
   });
@@ -204,12 +225,6 @@ export const PlayerModal = ({ game, player, opened, onClose }: ModalProps) => {
     },
     [game, player, updatePlayer, setPlayerData, invalidate],
   );
-
-  useEffect(() => {
-    if (!opened || version > 0) return;
-
-    setVersion(versionData[game][0].version);
-  }, [opened, game, version]);
 
   return (
     <Modal.Root
@@ -285,7 +300,7 @@ export const PlayerModal = ({ game, player, opened, onClose }: ModalProps) => {
                   width={200}
                   store={combobox}
                   onOptionSubmit={(val) => {
-                    setVersion(parseInt(val));
+                    setSelectedVersion({ game, value: parseInt(val, 10) });
                     combobox.closeDropdown();
                   }}
                   transitionProps={{ transition: "fade", duration: 100, timingFunction: "ease" }}
@@ -303,7 +318,7 @@ export const PlayerModal = ({ game, player, opened, onClose }: ModalProps) => {
                   <Combobox.Dropdown>
                     <Combobox.Group label="游戏版本">
                       <Combobox.Options>
-                        {versionData[game].map((item) => {
+                        {availableVersions.map((item) => {
                           return (
                             <Combobox.Option
                               value={item.version.toString()}

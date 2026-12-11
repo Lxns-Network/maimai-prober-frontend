@@ -5,8 +5,10 @@ import { ScoreList } from "@/components/Scores/ScoreList.tsx";
 import { useBests } from "@/hooks/queries/useBests.ts";
 import { IconDatabaseOff } from "@tabler/icons-react";
 import { RatingConstantAnalysis } from "@/components/Scores/RatingConstantAnalysis.tsx";
+import { useActiveResourceVersion } from "@/hooks/queries/useSiteConfig.ts";
 import useGame from "@/hooks/useGame.ts";
 import { ChunithmScoreProps, MaimaiScoreProps } from "@/types/score";
+import { getMaimaiBest15Subtitle } from "@/utils/maimai/rating.ts";
 
 export function BestsGroup({
   title,
@@ -39,6 +41,7 @@ export function BestsGroup({
 export const ScoreBestsSection = () => {
   const [game] = useGame();
   const { bests, isLoading } = useBests(game);
+  const activeMaimaiVersion = useActiveResourceVersion("maimai");
 
   if (isLoading) {
     return (
@@ -63,7 +66,11 @@ export const ScoreBestsSection = () => {
       <Space h="md" />
       <Stack gap="lg">
         {"dx" in bests && (
-          <BestsGroup title="Best 15" subtitle="现版本最佳曲目" scores={bests.dx} />
+          <BestsGroup
+            title="Best 15"
+            subtitle={getMaimaiBest15Subtitle(activeMaimaiVersion)}
+            scores={bests.dx}
+          />
         )}
         {"standard" in bests && (
           <BestsGroup title="Best 35" subtitle="旧版本最佳曲目" scores={bests.standard} />
