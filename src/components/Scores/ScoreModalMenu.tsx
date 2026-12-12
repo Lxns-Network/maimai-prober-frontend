@@ -24,13 +24,14 @@ import { useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "@/hooks/queries/queryKeys.ts";
 import { MaimaiDifficultyProps } from "@/utils/api/song/maimai";
 import { ChunithmDifficultyProps } from "@/utils/api/song/chunithm";
+import type { OverlayLinkProps } from "@/hooks/useResumableOverlay";
 
 interface ScoreModalActionMenuProps {
   game: Game;
   score: MaimaiScoreProps | ChunithmScoreProps;
   difficulty?: MaimaiDifficultyProps | ChunithmDifficultyProps;
   onClose?: (score?: MaimaiScoreProps | ChunithmScoreProps) => void;
-  navigateFromOverlay: (url: string) => void;
+  linkProps: OverlayLinkProps;
 }
 
 export const ScoreModalMenu = ({
@@ -38,7 +39,7 @@ export const ScoreModalMenu = ({
   score,
   difficulty,
   onClose,
-  navigateFromOverlay,
+  linkProps,
 }: ScoreModalActionMenuProps) => {
   const { openModal: openCreateScoreModal } = useCreateScoreStore();
   const [params, setParams] = useState(new URLSearchParams());
@@ -90,13 +91,13 @@ export const ScoreModalMenu = ({
     );
   };
 
-  const handleChartPreview = (chartId: number, difficulty: number) => {
+  const chartLink = (chartId: number, difficulty: number) => {
     const params = new URLSearchParams({
       game,
       chart_id: String(chartId),
       difficulty: String(difficulty),
     });
-    navigateFromOverlay(`/chart?${params.toString()}`);
+    return { component: "a" as const, href: `/chart?${params}`, ...linkProps };
   };
 
   useEffect(() => {
@@ -132,29 +133,14 @@ export const ScoreModalMenu = ({
                 </Menu.Sub.Target>
 
                 <Menu.Sub.Dropdown>
-                  <Menu.Item
-                    onClick={() => {
-                      handleChartPreview(score.id, 0);
-                    }}
-                  >
-                    1P 谱面
-                  </Menu.Item>
-                  <Menu.Item
-                    onClick={() => {
-                      handleChartPreview(score.id, 1);
-                    }}
-                  >
-                    2P 谱面
-                  </Menu.Item>
+                  <Menu.Item {...chartLink(score.id, 0)}>1P 谱面</Menu.Item>
+                  <Menu.Item {...chartLink(score.id, 1)}>2P 谱面</Menu.Item>
                 </Menu.Sub.Dropdown>
               </Menu.Sub>
             ) : (
               <Menu.Item
                 leftSection={<IconPlayerPlay size={20} stroke={1.5} />}
-                onClick={() => {
-                  const typeOffset = score.type === "dx" ? 1 : 0;
-                  handleChartPreview(typeOffset * 10000 + score.id, score.level_index);
-                }}
+                {...chartLink(score.type === "dx" ? 10000 + score.id : score.id, score.level_index)}
               >
                 谱面预览
               </Menu.Item>
@@ -163,7 +149,7 @@ export const ScoreModalMenu = ({
         ) : (
           <Menu.Item
             leftSection={<IconPlayerPlay size={20} stroke={1.5} />}
-            onClick={() => handleChartPreview(score.id, score.level_index)}
+            {...chartLink(score.id, score.level_index)}
           >
             谱面预览
           </Menu.Item>
@@ -190,9 +176,9 @@ export const ScoreModalMenu = ({
         {location.pathname !== "/songs" && (
           <Menu.Item
             leftSection={<IconMusic size={20} stroke={1.5} />}
-            onClick={() => {
-              navigateFromOverlay(`/songs?game=${game}&song_id=${score.id}`);
-            }}
+            component="a"
+            href={`/songs?game=${game}&song_id=${score.id}`}
+            {...linkProps}
           >
             查看曲目详情
           </Menu.Item>

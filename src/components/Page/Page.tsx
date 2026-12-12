@@ -12,7 +12,7 @@ export interface PageProps {
   };
   badge?: React.ReactNode;
   maxWidth?: number;
-  backLink?: { to: string; label: string };
+  backLink?: { to?: string; label: string };
   actions?: React.ReactNode;
   avatar?: React.ReactNode;
   tabs?: {

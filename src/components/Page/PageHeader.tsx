@@ -20,11 +20,11 @@ export const PageHeader = ({ meta, badge, actions, backLink, avatar }: PageProps
   };
   const backButton = backLabel && (
     <Tooltip label={backLabel}>
-      {returnLabel ? (
-        <ActionIcon {...backIconProps} onClick={() => window.history.back()} />
-      ) : backLink ? (
+      {!returnLabel && backLink?.to ? (
         <ActionIcon {...backIconProps} component={Link} to={backLink.to} />
-      ) : null}
+      ) : (
+        <ActionIcon {...backIconProps} onClick={() => window.history.back()} />
+      )}
     </Tooltip>
   );
 

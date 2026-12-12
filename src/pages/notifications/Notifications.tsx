@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect } from "react";
+import { useHistoryState } from "@/hooks/useHistoryState";
 import { Accordion, Button, Group, Loader, SegmentedControl, Stack, Text } from "@mantine/core";
 import { IconChecks } from "@tabler/icons-react";
 import dayjs from "dayjs";
@@ -21,15 +22,18 @@ dayjs.extend(relativeTime);
 const PAGE_SIZE = 20;
 
 function NotificationFeed() {
-  const [filter, setFilter] = useState<"all" | "unread">("all");
-  const [page, setPage] = useState(1);
-  const [openedItems, setOpenedItems] = useState<string[]>([]);
+  const [filter, setFilter] = useHistoryState<"all" | "unread">("filter", "all");
+  const [page, setPage] = useHistoryState("page", 1);
+  const [openedItems, setOpenedItems] = useHistoryState<string[]>("openedItems", []);
   const { data, isLoading } = useNotifications({ filter, page, pageSize: PAGE_SIZE });
   const { mutate: markRead } = useMarkNotificationRead();
   const { mutate: markAll } = useMarkAllNotificationsRead();
   const dispatch = useNotificationAction();
 
-  const totalPages = Math.ceil((data?.total ?? 0) / PAGE_SIZE);
+  const totalPages = Math.max(1, Math.ceil((data?.total ?? 0) / PAGE_SIZE));
+  useEffect(() => {
+    if (data && page > totalPages) setPage(totalPages);
+  }, [data, page, totalPages, setPage]);
 
   const handleFilterChange = (value: string) => {
     setFilter(value as "all" | "unread");

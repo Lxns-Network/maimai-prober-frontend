@@ -34,6 +34,7 @@ import {
   useFilteredScores,
 } from "@/hooks/useFilteredScores.ts";
 import type { Game } from "@/types/game";
+import { replacePageQuery } from "@/utils/pageQuery";
 
 const sortKeys = {
   maimai: [
@@ -143,58 +144,53 @@ function writeListParam(params: URLSearchParams, key: string, values: string[] |
   }
 }
 
-function writeScoreListUrlState(state: ScoreListUrlState, ratingRange: [number, number]) {
-  const url = new URL(window.location.href);
-  scoreListSearchParams.forEach((param) => url.searchParams.delete(param));
+function writeScoreListUrlState(params: URLSearchParams, state: ScoreListUrlState, game: Game) {
+  const ratingRange = scoreRatingRanges[game];
+  if (params.has("game")) params.set("game", game);
+  scoreListSearchParams.forEach((param) => params.delete(param));
 
   if (state.page > 1) {
-    url.searchParams.set("page", String(state.page));
+    params.set("page", String(state.page));
   }
 
   const search = state.search.trim();
   if (search) {
-    url.searchParams.set("search", search);
+    params.set("search", search);
   }
 
   if (state.sortBy) {
-    url.searchParams.set("sort", state.sortBy);
-    url.searchParams.set("order", state.reverseSortDirection ? "asc" : "desc");
+    params.set("sort", state.sortBy);
+    params.set("order", state.reverseSortDirection ? "asc" : "desc");
   }
 
   const { filters } = state;
-  writeListParam(url.searchParams, "difficulty", filters.difficulty ?? []);
-  writeListParam(url.searchParams, "type", filters.type ?? []);
-  writeListParam(url.searchParams, "genre", filters.genre ?? []);
-  writeListParam(url.searchParams, "version", filters.version ?? []);
-  writeListParam(url.searchParams, "full_combo", filters.fullCombo ?? []);
-  writeListParam(url.searchParams, "full_sync", filters.fullSync ?? []);
-  writeListParam(url.searchParams, "deluxe_star", filters.deluxeStar ?? []);
+  writeListParam(params, "difficulty", filters.difficulty ?? []);
+  writeListParam(params, "type", filters.type ?? []);
+  writeListParam(params, "genre", filters.genre ?? []);
+  writeListParam(params, "version", filters.version ?? []);
+  writeListParam(params, "full_combo", filters.fullCombo ?? []);
+  writeListParam(params, "full_sync", filters.fullSync ?? []);
+  writeListParam(params, "deluxe_star", filters.deluxeStar ?? []);
 
   const rating = filters.endRating ?? ratingRange;
   if (rating[0] !== ratingRange[0] || rating[1] !== ratingRange[1]) {
-    url.searchParams.set("rating", rating.join(","));
+    params.set("rating", rating.join(","));
   }
 
   if (filters.showUnplayed) {
-    url.searchParams.set("unplayed", "1");
+    params.set("unplayed", "1");
   }
 
   if (filters.uploadTime?.[0]) {
-    url.searchParams.set("upload_from", filters.uploadTime[0]);
+    params.set("upload_from", filters.uploadTime[0]);
   }
   if (filters.uploadTime?.[1]) {
-    url.searchParams.set("upload_to", filters.uploadTime[1]);
-  }
-
-  const nextUrl = `${url.pathname}${url.search}${url.hash}`;
-  const currentUrl = `${window.location.pathname}${window.location.search}${window.location.hash}`;
-  if (nextUrl !== currentUrl) {
-    window.history.replaceState(window.history.state, "", nextUrl);
+    params.set("upload_to", filters.uploadTime[1]);
   }
 }
 
 export const ScoreListSection = () => {
-  const [game] = useGame();
+  const [game] = useGame({ getInitialValueInEffect: false });
   const ratingRange = scoreRatingRanges[game];
   const [initialUrlState] = useState(() =>
     readScoreListUrlState(game, ratingRange, new URLSearchParams(window.location.search)),
@@ -249,17 +245,7 @@ export const ScoreListSection = () => {
     setReverseSortDirection(false);
     setPage(1);
     resetFilters();
-    writeScoreListUrlState(
-      {
-        page: 1,
-        search: "",
-        sortBy: null,
-        reverseSortDirection: false,
-        filters: defaultFilters,
-      },
-      ratingRange,
-    );
-  }, [defaultFilters, game, ratingRange, resetFilters]);
+  }, [game, resetFilters]);
 
   const searchedScores = useMemo(() => {
     if (!filteredScores || isLoading) return [];
@@ -326,18 +312,17 @@ export const ScoreListSection = () => {
   }
   const displayScores = sortedScores.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 
-  useEffect(() => {
-    writeScoreListUrlState(
-      {
-        page,
-        search,
-        sortBy,
-        reverseSortDirection,
-        filters,
-      },
-      ratingRange,
-    );
-  }, [filters, page, ratingRange, reverseSortDirection, search, sortBy]);
+  useEffect(
+    () =>
+      replacePageQuery((params) =>
+        writeScoreListUrlState(
+          params,
+          { page, search, sortBy, reverseSortDirection, filters },
+          game,
+        ),
+      ),
+    [filters, game, page, reverseSortDirection, search, sortBy],
+  );
 
   const setScoreFilter = <K extends keyof ScoreFilters>(key: K, value: ScoreFilters[K]) => {
     setFilter(key, value);

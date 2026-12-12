@@ -81,7 +81,9 @@ const scrollTo = (id: string, updateHistory = true) => {
     });
 
     if (updateHistory && window.location.hash !== `#${encodeURIComponent(id)}`) {
-      window.history.pushState(null, "", `${window.location.pathname}#${encodeURIComponent(id)}`);
+      const url = new URL(window.location.href);
+      url.hash = encodeURIComponent(id);
+      window.history.pushState(null, "", url);
     }
   }
 };

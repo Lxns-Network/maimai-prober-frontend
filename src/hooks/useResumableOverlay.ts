@@ -1,11 +1,8 @@
-import { createContext, type MouseEventHandler, type RefObject, useContext, useRef } from "react";
+import { createContext, type MouseEventHandler, useContext, useRef } from "react";
 import { useBackDismiss } from "@/hooks/useBackDismiss";
 import useOverlayNavigationStore from "@/hooks/useOverlayNavigationStore";
 
-export const ResumableOverlayContext = createContext<{
-  sessionId: string;
-  pageViewportRef: RefObject<HTMLDivElement | null>;
-} | null>(null);
+export const ResumableOverlayContext = createContext<string | null>(null);
 
 export type OverlayLinkProps = {
   "data-vike": "false";
@@ -27,10 +24,9 @@ export function useResumableOverlay({
   onClose: () => void;
   getScrollViewport: () => HTMLElement | null | undefined;
 }) {
-  const context = useContext(ResumableOverlayContext);
-  if (!context) throw new Error("useResumableOverlay requires OverlayNavigationProvider");
-  const { sessionId, pageViewportRef } = context;
-  const { navigateFromOverlay, detachOverlay } = useBackDismiss(opened, onClose, sessionId);
+  const sessionId = useContext(ResumableOverlayContext);
+  if (!sessionId) throw new Error("useResumableOverlay requires OverlayNavigationProvider");
+  const { detachOverlay } = useBackDismiss(opened, onClose, sessionId);
   const suspendedScrollTop = useRef(0);
   const restoreFocusRef = useRef<HTMLAnchorElement | null>(null);
 
@@ -57,11 +53,7 @@ export function useResumableOverlay({
     restoreFocusRef.current = link;
     detachOverlay();
     const url = new URL(link.href);
-    void visitPage(
-      sessionId,
-      url.pathname + url.search + url.hash,
-      pageViewportRef.current?.scrollTop ?? 0,
-    );
+    void visitPage(sessionId, url.pathname + url.search + url.hash);
   };
 
   const restoreView = () => {
@@ -76,5 +68,5 @@ export function useResumableOverlay({
   const releaseView = () => useOverlayNavigationStore.getState().removeClosedOverlay(sessionId);
 
   const linkProps: OverlayLinkProps = { "data-vike": "false", onClick: onLinkClick };
-  return { linkProps, restoreView, releaseView, navigateFromOverlay };
+  return { linkProps, restoreView, releaseView };
 }

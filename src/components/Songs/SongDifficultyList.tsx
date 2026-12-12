@@ -7,7 +7,8 @@ import {
 } from "@/utils/api/song/maimai.ts";
 import { ChunithmSongDifficulty } from "./chunithm/SongDifficulty.tsx";
 import { MaimaiSongDifficulty } from "./maimai/SongDifficulty.tsx";
-import React, { useMemo, useState } from "react";
+import React, { useMemo } from "react";
+import { useHistoryState } from "@/hooks/useHistoryState";
 import { Chip, Group, Stack } from "@mantine/core";
 import { AnimatedStack } from "@/components/AnimatedGrid.tsx";
 import useSongListStore from "@/hooks/useSongListStore.ts";
@@ -108,7 +109,9 @@ const maimaiDifficultyTypeData = [
 
 export const SongDifficultyList = ({ song, scores, setScores, style }: SongDifficultiesProps) => {
   const [game] = useGame();
-  const [difficultyType, setDifficultyType] = useState<"standard" | "dx" | "utage">();
+  const [difficultyType, setDifficultyType] = useHistoryState<
+    "standard" | "dx" | "utage" | undefined
+  >("songDifficultyType", undefined);
 
   const { difficulties, effectiveType } = useMemo<{
     difficulties: (MaimaiDifficultyProps | ChunithmDifficultyProps)[];

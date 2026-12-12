@@ -14,13 +14,13 @@ import useGame from "@/hooks/useGame.ts";
 import { getSongCollections, SongCollectionItemProps } from "@/utils/api/song/song.tsx";
 import { usePageContext } from "vike-react/usePageContext";
 import { useSongBests } from "@/hooks/queries/useSongBests.ts";
-import { useShellViewportRef } from "@/components/Shell/ShellViewportContext.ts";
+import { replacePageQuery } from "@/utils/pageQuery";
+import type { Game } from "@/types/game";
 import { ReleaseTimeline } from "@/components/Songs/ReleaseTimeline.tsx";
 import { AnimatePresence, motion } from "motion/react";
 import { match } from "ts-pattern";
 
-const SongsContent = () => {
-  const [game] = useGame();
+const SongsContent = ({ game }: { game: Game }) => {
   const pageContext = usePageContext();
   const searchParams = new URLSearchParams(pageContext.urlParsed.search);
   const songList = useSongListStore((state) => state[game]);
@@ -41,20 +41,12 @@ const SongsContent = () => {
   const { scores: fetchedScores } = useSongBests(game, song);
 
   useEffect(() => {
-    if (!songId) {
-      window.history.replaceState(
-        window.history.state,
-        "",
-        `${window.location.pathname}?game=${game}`,
-      );
-      return;
-    }
-    if (!song) return;
-    window.history.replaceState(
-      window.history.state,
-      "",
-      `${window.location.pathname}?game=${game}&song_id=${song.id.toString()}`,
-    );
+    if (songId && !song) return;
+    return replacePageQuery((params) => {
+      params.set("game", game);
+      if (song) params.set("song_id", String(song.id));
+      else params.delete("song_id");
+    });
   }, [song, songId, game]);
 
   useEffect(() => {
@@ -142,23 +134,21 @@ const SongsContent = () => {
 
 export default function Songs() {
   const { urlOriginal } = usePageContext();
-  const viewportRef = useShellViewportRef();
-
-  // 同页导航只改查询参数，按 URL 重新挂载以重读 tab 与 song_id，并回到顶部。
-  useEffect(() => {
-    viewportRef.current?.scrollTo({ top: 0 });
-  }, [urlOriginal, viewportRef]);
+  const [game] = useGame({ getInitialValueInEffect: false });
 
   return (
     <Page
-      key={urlOriginal}
       meta={{
         title: "曲目查询",
         description: "查询「舞萌 DX」与「中二节奏」的曲目详情",
       }}
       tabs={[
-        { id: "details", name: "曲目详情", children: <SongsContent /> },
-        { id: "calendar", name: "更新日历", children: <ReleaseTimeline /> },
+        {
+          id: "details",
+          name: "曲目详情",
+          children: <SongsContent key={urlOriginal} game={game} />,
+        },
+        { id: "calendar", name: "更新日历", children: <ReleaseTimeline game={game} /> },
       ]}
     />
   );

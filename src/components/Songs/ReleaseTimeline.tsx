@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo } from "react";
 import {
   Avatar,
   Badge,
@@ -27,7 +27,8 @@ import { Link } from "@/components/Link";
 import { ChartLevelBadge, ChartTypeBadge } from "@/components/ChartBadge";
 import { SongDisabledIndicator } from "@/components/SongDisabledIndicator.tsx";
 import { ASSET_URL } from "@/main";
-import useGame from "@/hooks/useGame.ts";
+import { useHistoryState } from "@/hooks/useHistoryState";
+import { replacePageQuery } from "@/utils/pageQuery";
 import useSongListStore from "@/hooks/useSongListStore.ts";
 import type { Game } from "@/types/game";
 import type { ChunithmSongList } from "@/utils/api/song/chunithm.ts";
@@ -101,7 +102,7 @@ const EntryRow = ({
     charts.every(({ difficulty }) => "locked" in difficulty && difficulty.locked === true);
 
   return (
-    <Link to={`/songs?game=${game}&song_id=${song.id}`} replace className={classes.row}>
+    <Link to={`/songs?game=${game}&song_id=${song.id}`} className={classes.row}>
       <SongDisabledIndicator disabled={song.disabled} size="sm">
         <Avatar
           src={`${ASSET_URL}/${game}/jacket/${songList.getSongResourceId(song.id)}.png!webp`}
@@ -135,17 +136,19 @@ const EntryRow = ({
 };
 
 const EntryGrid = ({
+  groupId,
   label,
   entries,
   game,
   songList,
 }: {
+  groupId: string;
   label?: string;
   entries: ReleaseEntry[];
   game: Game;
   songList: SongList;
 }) => {
-  const [limit, setLimit] = useState(ROWS_PER_PAGE);
+  const [limit, setLimit] = useHistoryState(`${game}:${groupId}:limit`, ROWS_PER_PAGE);
   const remaining = entries.length - limit;
 
   return (
@@ -188,7 +191,7 @@ const DayItem = ({
   game: Game;
   songList: SongList;
 }) => {
-  const [opened, setOpened] = useState(defaultOpened);
+  const [opened, setOpened] = useHistoryState(`${game}:${day.date}:opened`, defaultOpened);
   const newCharts = day.charts.reduce((count, entry) => count + entry.charts.length, 0);
   const summary = [
     day.songs.length > 0 && `新曲 ${day.songs.length}`,
@@ -230,6 +233,7 @@ const DayItem = ({
         <Stack gap="sm" pt="sm">
           {day.songs.length > 0 && (
             <EntryGrid
+              groupId={`${day.date}:songs`}
               label={labelled ? "新曲" : undefined}
               entries={day.songs}
               game={game}
@@ -238,6 +242,7 @@ const DayItem = ({
           )}
           {day.charts.length > 0 && (
             <EntryGrid
+              groupId={`${day.date}:charts`}
               label={labelled ? "新谱面" : undefined}
               entries={day.charts}
               game={game}
@@ -257,11 +262,19 @@ const EmptyHint = ({ text }: { text: string }) => (
   </Flex>
 );
 
-export const ReleaseTimeline = () => {
-  const [game] = useGame();
+export const ReleaseTimeline = ({ game }: { game: Game }) => {
   const songList = useSongListStore((state) => state[game]);
   const now = useMemo(() => new Date(), []);
   const days = useMemo(() => buildReleaseTimeline(songList.songs, now), [songList, now]);
+
+  useEffect(
+    () =>
+      replacePageQuery((params) => {
+        if (params.has("game") && params.get("game") !== game) params.delete("song_id");
+        params.set("game", game);
+      }),
+    [game],
+  );
 
   if (songList.songs.length === 0) {
     return (

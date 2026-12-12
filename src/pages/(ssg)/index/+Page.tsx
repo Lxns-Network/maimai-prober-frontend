@@ -9,7 +9,7 @@ import {
   ThemeIcon,
   Title,
 } from "@mantine/core";
-import { useState } from "react";
+import { useHistoryState } from "@/hooks/useHistoryState";
 import { useMounted } from "@mantine/hooks";
 import {
   IconArrowRight,
@@ -69,7 +69,8 @@ const shortcuts = [
 export default function Page() {
   const mounted = useMounted();
   const [game] = useGame();
-  const [popularRange, setPopularRange] = useState<PopularRangeKey>("week");
+  const [savedRange, setPopularRange] = useHistoryState<PopularRangeKey>("popularRange", "week");
+  const popularRange = mounted ? savedRange : "week";
   const { popular, isPending: isPopularPending } = usePopularSongs(game, popularRange);
   // 首页是展示页：榜单加载中先占位，取不到数据（异常或空榜）时整个区块隐藏。
   const showPopularSongs = isPopularPending || (popular?.songs.length ?? 0) > 0;

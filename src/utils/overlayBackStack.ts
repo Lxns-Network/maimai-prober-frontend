@@ -39,7 +39,10 @@ function settle() {
   if (delta === 0 || typeof window === "undefined") return;
   if (delta > 0) {
     for (let i = 0; i < delta; i++) {
-      window.history.pushState({ __overlayBack: true }, "");
+      window.history.pushState(
+        { __overlayBack: true, __pageView: window.history.state?.__pageView },
+        "",
+      );
     }
   } else {
     pendingProgrammaticPops += -delta;
@@ -60,7 +63,12 @@ export function pushOverlay(close: () => void, historyKey?: string): number {
   ensureListener();
   const id = nextId++;
   const reuseHistoryEntry = historyKey && window.history.state?.__overlayKey === historyKey;
-  stack.push({ id, close, historyKey, restoresHistory: !reuseHistoryEntry });
+  stack.push({
+    id,
+    close,
+    historyKey,
+    restoresHistory: !reuseHistoryEntry || window.history.state.__overlayBack === true,
+  });
   if (!reuseHistoryEntry) {
     netDepthDelta += 1;
     scheduleSettle();

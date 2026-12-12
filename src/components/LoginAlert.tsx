@@ -43,7 +43,12 @@ export const LoginAlert = ({ content, ...props }: LoginAlertProps) => {
               <Button
                 variant="filled"
                 onClick={() =>
-                  navigate("/login", { pageContext: { redirect: window.location.pathname } })
+                  navigate("/login", {
+                    pageContext: {
+                      redirect:
+                        window.location.pathname + window.location.search + window.location.hash,
+                    },
+                  })
                 }
               >
                 登录

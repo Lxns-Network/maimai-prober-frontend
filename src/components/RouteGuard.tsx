@@ -20,7 +20,8 @@ export function RouteGuard({ children, requireAdmin = false }: GuardProps) {
     }
 
     if (isTokenUndefined()) {
-      const redirectPath = encodeURIComponent(window.location.pathname + window.location.search);
+      const { pathname, search, hash } = window.location;
+      const redirectPath = encodeURIComponent(pathname + search + hash);
       navigate(`/login?redirect=${redirectPath}`);
       return;
     }

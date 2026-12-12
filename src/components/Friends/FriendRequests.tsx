@@ -1,4 +1,5 @@
-import { ReactNode, useEffect, useState } from "react";
+import { ReactNode, useEffect } from "react";
+import { useHistoryState } from "@/hooks/useHistoryState";
 import {
   ActionIcon,
   Anchor,
@@ -33,7 +34,6 @@ import profileClasses from "@/components/Profile/Profile.module.css";
 import { useFriendRequests, useFriendRequestCounts } from "@/hooks/queries/useFriends";
 import { useUser } from "@/hooks/queries/useUser";
 import { useFriendRelationActions } from "@/hooks/useFriendRelationActions";
-import useFriendStore from "@/hooks/useFriendStore";
 import useGame from "@/hooks/useGame";
 import { FriendRequestItem } from "@/types/friend";
 import { getFriendLoadErrorMessage, MAX_OUTGOING_FRIEND_REQUESTS } from "@/utils/api/friend";
@@ -70,7 +70,6 @@ const CenterLabel = ({
 
 const RequestIdentity = ({ request }: { request: FriendRequestItem }) => {
   const [game] = useGame();
-  const setListSearch = useFriendStore((state) => state.setListSearch);
   const slot = request.games?.[game];
   const profile = slot?.state === "visible" ? slot.profile : undefined;
   const username = request.user.username;
@@ -83,7 +82,6 @@ const RequestIdentity = ({ request }: { request: FriendRequestItem }) => {
           <Anchor
             component={Link}
             to={profilePath(username)}
-            onClick={() => setListSearch("?tab=requests")}
             fw={500}
             size="md"
             c="inherit"
@@ -119,9 +117,9 @@ const RequestIdentity = ({ request }: { request: FriendRequestItem }) => {
 
 export const FriendRequests = () => {
   const { user } = useUser();
-  const [direction, setDirection] = useState<Direction>("incoming");
-  const [incomingPage, setIncomingPage] = useState(1);
-  const [outgoingPage, setOutgoingPage] = useState(1);
+  const [direction, setDirection] = useHistoryState<Direction>("requestDirection", "incoming");
+  const [incomingPage, setIncomingPage] = useHistoryState("incomingPage", 1);
+  const [outgoingPage, setOutgoingPage] = useHistoryState("outgoingPage", 1);
 
   const counts = useFriendRequestCounts();
   const incomingQuery = useFriendRequests(

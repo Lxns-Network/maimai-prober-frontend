@@ -1,4 +1,4 @@
-import { ReactNode, useMemo, useState } from "react";
+import { ReactNode, useEffect, useMemo, useState } from "react";
 import {
   ActionIcon,
   Button,
@@ -48,7 +48,7 @@ import { MyScoreGap } from "@/components/Friends/MyScoreGap";
 import { UploadTimeline } from "@/components/Friends/UploadTimeline";
 import { useSendFriendRequest } from "@/hooks/useSendFriendRequest";
 import { useFriendRelationActions } from "@/hooks/useFriendRelationActions";
-import useFriendStore from "@/hooks/useFriendStore";
+import { readPageView, savePageView } from "@/utils/pageQuery";
 import { useUpdateUserProfile, useUploadUserAvatar } from "@/hooks/mutations/useUserMutations";
 import { queryKeys } from "@/hooks/queries/queryKeys";
 import { usePlayer } from "@/hooks/queries/usePlayer";
@@ -401,8 +401,16 @@ export default function FriendProfile() {
   const queryClient = useQueryClient();
   const uploadAvatar = useUploadUserAvatar();
   const updateProfile = useUpdateUserProfile();
-  const listSearch = useFriendStore((state) => state.listSearch);
-  const [game] = useGame();
+  const previous = pageContext.previousPageContext;
+  const sourceTab =
+    !pageContext.isHistoryNavigation && previous?.urlPathname === "/friends"
+      ? (previous.urlParsed.search.tab ?? "friends")
+      : undefined;
+  const friendsTab = sourceTab ?? readPageView<string>("friendsTab");
+  useEffect(() => {
+    if (sourceTab) return savePageView("friendsTab", sourceTab);
+  }, [sourceTab]);
+  const [game] = useGame({ getInitialValueInEffect: false });
   const [cropImage, setCropImage] = useState<string | null>(null);
   const [cropOpened, cropModal] = useDisclosure(false);
   const [editNameOpened, editNameModal] = useDisclosure(false);
@@ -577,11 +585,8 @@ export default function FriendProfile() {
           isSelf
             ? undefined
             : {
-                to: `/friends${listSearch || "?tab=friends"}`,
-                label:
-                  new URLSearchParams(listSearch).get("tab") === "requests"
-                    ? "返回好友申请"
-                    : "返回好友列表",
+                to: friendsTab ? undefined : "/friends?tab=friends",
+                label: friendsTab === "requests" ? "返回好友申请" : "返回好友列表",
               }
         }
         actions={profile && !error && !isSelf ? <ProfileActions profile={profile} /> : undefined}

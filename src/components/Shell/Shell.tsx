@@ -78,6 +78,7 @@ export default function Shell({ navbarOpened, onNavbarToggle, viewportRef, child
           classNames={{ viewport: classes.viewport }}
           type="scroll"
           viewportRef={viewportRef}
+          viewportProps={{ id: "shell-viewport" }}
         >
           <Transition
             mounted={mobileNavbarOpened}
@@ -92,7 +93,7 @@ export default function Shell({ navbarOpened, onNavbarToggle, viewportRef, child
           {children}
         </ScrollArea>
 
-        <OverlayNavigationProvider viewportRef={viewportRef} />
+        <OverlayNavigationProvider />
         <CreateScoreModalProvider />
         <CreateAliasModalProvider />
         <UrgentNotificationModal />

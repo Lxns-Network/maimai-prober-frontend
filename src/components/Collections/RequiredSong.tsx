@@ -1,4 +1,5 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useMemo, useRef } from "react";
+import { useHistoryState } from "@/hooks/useHistoryState";
 import { useElementSize, useMediaQuery } from "@mantine/hooks";
 import {
   ActionIcon,
@@ -87,11 +88,13 @@ const difficultyData: Record<Game, string[]> = {
 
 export const RequiredSong = ({
   collection,
+  viewKey,
   records,
   loading,
   style,
 }: {
-  collection: CollectionProps | null;
+  collection: CollectionProps;
+  viewKey: string;
   records: CollectionRequiredSongProps[];
   loading?: boolean;
   style?: React.CSSProperties;
@@ -99,25 +102,24 @@ export const RequiredSong = ({
   const { height, ref } = useElementSize();
 
   const [game] = useFixedGame();
-  const [difficulties, setDifficulties] = useState<number[]>([0, 1, 2, 3]);
-  const [difficulty, setDifficulty] = useState<number>(0);
+  const difficulties = collection.required?.flatMap((required) => required.difficulties) ?? [];
+  const defaultDifficulty = difficulties[difficulties.length - 1] ?? 0;
+  const [selection, setSelection] = useHistoryState(viewKey, {
+    difficulty: defaultDifficulty,
+    page: 1,
+  });
+  const difficulty = difficulties.includes(selection.difficulty)
+    ? selection.difficulty
+    : defaultDifficulty;
   const small = useMediaQuery(`(max-width: 450px)`);
 
   const pageSize = 20;
-  const [page, setPage] = useState(1);
   const topRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    setPage(1);
-    if (collection && collection.required) {
-      setDifficulties(collection.required.map((required) => required.difficulties).flat());
-    }
-  }, [collection]);
 
   const filteredRecords = useMemo(
     () =>
       records.filter((record) =>
-        collection?.required?.every(
+        collection.required?.every(
           (required) =>
             !required.difficulties.includes(difficulty) ||
             required.songs?.some(
@@ -128,33 +130,12 @@ export const RequiredSong = ({
     [records, collection, difficulty],
   );
 
-  useEffect(() => {
-    if (difficulty === 4) setPage(1);
-  }, [difficulty]);
-
-  useEffect(() => {
-    if (difficulties.length === 0) return;
-    // 防止动画导致 SegmentedControl 无法正常渲染
-    let frameTimer: ReturnType<typeof setTimeout>;
-    const timer = setTimeout(() => {
-      setDifficulty(0);
-      frameTimer = setTimeout(() => {
-        setDifficulty(difficulties[difficulties.length - 1]);
-      }, 0);
-    }, 250);
-    return () => {
-      clearTimeout(timer);
-      clearTimeout(frameTimer);
-    };
-  }, [difficulties]);
-
+  const totalPages = Math.ceil(filteredRecords.length / pageSize);
+  const page = Math.min(selection.page, Math.max(1, totalPages));
   const displayRecords = filteredRecords.slice((page - 1) * pageSize, page * pageSize);
-
-  if (!collection) return null;
 
   const difficultyProgress = (collection.required || []).reduce(
     (acc, req) => {
-      if (difficulty === undefined) return acc;
       if (!(req.difficulties || []).includes(difficulty) && req.difficulties.length !== 0)
         return acc;
 
@@ -171,10 +152,8 @@ export const RequiredSong = ({
     { total: 0, completed: 0 },
   );
 
-  const totalPages = Math.ceil(filteredRecords.length / pageSize);
-
   const handlePageChange = (newPage: number) => {
-    setPage(newPage);
+    setSelection({ difficulty, page: newPage });
     topRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
@@ -323,7 +302,7 @@ export const RequiredSong = ({
             })),
           ]}
           value={difficulty.toString()}
-          onChange={(value) => setDifficulty(parseInt(value))}
+          onChange={(value) => setSelection({ difficulty: Number(value), page: 1 })}
         />
       )}
       <Space h="md" />

@@ -28,6 +28,8 @@ import {
   useFilteredScores,
 } from "@/hooks/useFilteredScores";
 import useGame from "@/hooks/useGame";
+import { useHistoryState, useSavePageView } from "@/hooks/useHistoryState";
+import { readPageView } from "@/utils/pageQuery";
 import { ScoreFilters, useScoreFilters } from "@/hooks/useScoreFilters";
 import useSongListStore from "@/hooks/useSongListStore";
 import { FriendItem } from "@/types/friend";
@@ -97,7 +99,7 @@ const hasScoreConditions = ({ fullCombo, fullSync, deluxeStar, uploadTime }: Sco
 
 /**
  * 与好友逐谱面对比：双方各自的最佳成绩按谱面配对，全部在本地计算。
- * 调用方负责确认双方是好友，并传入对方的全部成绩；筛选条件随组件卸载丢弃，切换游戏时需重新挂载。
+ * 调用方负责确认双方是好友，并传入对方的全部成绩。切换游戏时需重新挂载以读取对应的筛选条件。
  */
 export const FriendScoreComparison = ({
   friend,
@@ -106,18 +108,18 @@ export const FriendScoreComparison = ({
   friend: Pick<FriendItem, "games">;
   theirScores: (MaimaiScoreProps | ChunithmScoreProps)[];
 }) => {
-  const [game] = useGame();
+  const [game] = useGame({ getInitialValueInEffect: false });
   const { player, isLoading: playerLoading } = usePlayer(game);
   const { scores: myScores, isLoading, error, invalidate } = useScores(game);
-  const [view, setView] = useState<View>("behind");
-  const [metric, setMetric] = useState<CompareMetric>("score");
-  const [page, setPage] = useState(1);
-  const [search, setSearch] = useState("");
+  const [view, setView] = useHistoryState<View>(`${game}:view`, "behind");
+  const [metric, setMetric] = useHistoryState<CompareMetric>(`${game}:metric`, "score");
+  const [page, setPage] = useHistoryState(`${game}:page`, 1);
+  const [search, setSearch] = useHistoryState(`${game}:search`, "");
   const [filteredSongs, setFilteredSongs] = useState<
     (MaimaiSongProps | ChunithmSongProps)[] | null
   >(null);
-  const [sortBy, setSortBy] = useState<SortKey | null>(null);
-  const [reverseSortDirection, setReverseSortDirection] = useState(false);
+  const [sortBy, setSortBy] = useHistoryState<SortKey | null>(`${game}:sort`, null);
+  const [reverseSortDirection, setReverseSortDirection] = useHistoryState(`${game}:reverse`, false);
   const sortKey: SortKey = sortBy ?? "gap";
   const songList = useSongListStore((state) => state[game]);
   const [filterOpened, filterDrawer] = useDisclosure(false);
@@ -127,7 +129,12 @@ export const FriendScoreComparison = ({
     () => ({ rating: ratingRange, endRating: ratingRange }),
     [ratingRange],
   );
-  const { filters, setFilter, resetFilters, isDefault } = useScoreFilters(defaultFilters);
+  const filterKey = `${game}:filters`;
+  const { filters, setFilter, resetFilters, isDefault } = useScoreFilters(
+    defaultFilters,
+    readPageView<ScoreFilters>(filterKey),
+  );
+  useSavePageView(filterKey, filters);
   const chartFilters = useMemo(() => chartOnly(filters), [filters]);
   const activeFilterCount = countActiveFilters(filters, ratingRange);
   const chartFiltersDefault = countActiveFilters(chartFilters, ratingRange) === 0;

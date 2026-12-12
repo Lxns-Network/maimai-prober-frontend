@@ -1,4 +1,5 @@
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
+import { useHistoryState } from "@/hooks/useHistoryState";
 import {
   Box,
   Button,
@@ -40,7 +41,7 @@ const UploadCard = ({
 
 const DayUploads = ({ game, userId, date }: { game: Game; userId: number; date: string }) => {
   const { uploads, isLoading, error, refetch } = useFriendUploads(userId, game, date);
-  const [limit, setLimit] = useState(SCORES_PER_PAGE);
+  const [limit, setLimit] = useHistoryState(`${game}:${userId}:${date}:limit`, SCORES_PER_PAGE);
   const remaining = uploads.length - limit;
 
   if (isLoading) return <LoadingBlock />;
@@ -90,7 +91,7 @@ const DayItem = ({
   now: Date;
   defaultOpened: boolean;
 }) => {
-  const [opened, setOpened] = useState(defaultOpened);
+  const [opened, setOpened] = useHistoryState(`${game}:${userId}:${date}:opened`, defaultOpened);
 
   return (
     <>
@@ -131,7 +132,7 @@ const DayItem = ({
 export const UploadTimeline = ({ game, userId }: { game: Game; userId: number }) => {
   const { heatmap, isLoading, error, refetch } = useFriendHeatmap(userId, game);
   const now = useMemo(() => new Date(), []);
-  const [dayLimit, setDayLimit] = useState(DAYS_PER_PAGE);
+  const [dayLimit, setDayLimit] = useHistoryState(`${game}:${userId}:days`, DAYS_PER_PAGE);
   const days = useMemo(
     () =>
       Object.entries(heatmap ?? {})

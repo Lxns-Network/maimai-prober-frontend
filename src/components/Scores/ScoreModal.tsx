@@ -96,7 +96,7 @@ type DifficultyState =
 
 export const ScoreModal = ({ game, score, opened, onClose, readOnly = false }: ScoreModalProps) => {
   const containerRef = useRef<HTMLDivElement>(null);
-  const { linkProps, restoreView, releaseView, navigateFromOverlay } = useResumableOverlay({
+  const { linkProps, restoreView, releaseView } = useResumableOverlay({
     opened,
     onClose: () => onClose(),
     getScrollViewport: () =>
@@ -246,7 +246,7 @@ export const ScoreModal = ({ game, score, opened, onClose, readOnly = false }: S
                 score={score}
                 difficulty={difficultyState?.difficulty ?? undefined}
                 onClose={onClose}
-                navigateFromOverlay={navigateFromOverlay}
+                linkProps={linkProps}
               />
             )}
             <Modal.CloseButton />

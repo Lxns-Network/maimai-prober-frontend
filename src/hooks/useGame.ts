@@ -13,7 +13,7 @@ let appliedUrlGameFor: string | null = null;
  * 副作用：首次加载某个 pathname 时，若 URL 带有合法的 `?game=` 参数，会把它写入
  * localStorage（每个 pathname 仅应用一次，覆盖原值）。返回的 setter 同样写入 localStorage。
  */
-function useGame(defaultGame: Game = "maimai"): [Game, (game: Game) => void] {
+function useGame({ getInitialValueInEffect = true } = {}): [Game, (game: Game) => void] {
   const pageContext = usePageContext();
   const searchParams = new URLSearchParams(pageContext.urlParsed.search);
   const gameFromSearch = searchParams.get("game");
@@ -34,7 +34,8 @@ function useGame(defaultGame: Game = "maimai"): [Game, (game: Game) => void] {
 
   const [game, setGame] = useLocalStorage<Game>({
     key: "game",
-    defaultValue: gameFromUrl ?? defaultGame,
+    defaultValue: gameFromUrl ?? "maimai",
+    getInitialValueInEffect,
   });
 
   return [game, setGame];

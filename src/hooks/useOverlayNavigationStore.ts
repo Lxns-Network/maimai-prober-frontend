@@ -11,7 +11,6 @@ export type OverlaySession = {
   returnLabel: string;
   sourceUrl: string;
   destinationPath?: string;
-  sourceScrollTop: number;
   resumed: boolean;
 };
 
@@ -27,7 +26,7 @@ type OverlayNavigationState = {
   navigating: boolean;
   openOverlay: <Result>(options: OpenOverlayOptions<Result>) => void;
   removeClosedOverlay: (id: string) => void;
-  visitPage: (id: string, url: string, sourceScrollTop: number) => Promise<void>;
+  visitPage: (id: string, url: string) => Promise<void>;
   syncHistory: () => void;
 };
 
@@ -71,7 +70,6 @@ const useOverlayNavigationStore = create<OverlayNavigationState>((set, get) => (
           render: (opened) => render({ opened, onClose: close }),
           returnLabel,
           sourceUrl: currentUrl(),
-          sourceScrollTop: 0,
           resumed: false,
         },
       ],
@@ -88,7 +86,7 @@ const useOverlayNavigationStore = create<OverlayNavigationState>((set, get) => (
   },
 
   /** 调用方须先 detachOverlay；保留源弹窗历史项，目标页面另建历史项。 */
-  visitPage: async (id, url, sourceScrollTop) => {
+  visitPage: async (id, url) => {
     if (get().navigating || !get().sessions.some((session) => session.id === id)) return;
     const sourceUrl = currentUrl();
     const destinationPath = new URL(url, window.location.origin).pathname;
@@ -96,9 +94,7 @@ const useOverlayNavigationStore = create<OverlayNavigationState>((set, get) => (
     set(({ sessions }) => ({
       navigating: true,
       sessions: sessions.map((session) =>
-        session.id === id
-          ? { ...session, opened: false, sourceUrl, sourceScrollTop, destinationPath }
-          : session,
+        session.id === id ? { ...session, opened: false, sourceUrl, destinationPath } : session,
       ),
     }));
     try {

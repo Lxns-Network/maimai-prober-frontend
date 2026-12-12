@@ -1,37 +1,42 @@
 import { PageProps } from "./Page.tsx";
 import { Scroller, Tabs } from "@mantine/core";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import classes from "./PageTabs.module.css";
 import { usePageContext } from "vike-react/usePageContext";
+import { navigate } from "vike/client/router";
 
 export const PageTabs = (props: PageProps) => {
-  const pageContext = usePageContext();
-  const searchParams = new URLSearchParams(pageContext.urlParsed.search);
-  const requestedTab = searchParams.get("tab");
-  const [activeTab, setActiveTab] = useState(
-    props.tabs?.some((tab) => tab.id === requestedTab) ? requestedTab : props.tabs?.[0].id,
-  );
+  const requestedTab = usePageContext().urlParsed.search.tab;
+  const activeTab = props.tabs?.find((tab) => tab.id === requestedTab)?.id ?? props.tabs?.[0]?.id;
   const wrapperRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    wrapperRef.current
-      ?.querySelector<HTMLElement>('[role="tab"][data-active]')
-      ?.scrollIntoView({ block: "nearest", inline: "nearest" });
+    const container = wrapperRef.current?.querySelector<HTMLElement>(
+      `.${classes.scrollerContainer}`,
+    );
+    const tab = container?.querySelector<HTMLElement>('[role="tab"][data-active]');
+    if (!container || !tab) return;
+    const bounds = container.getBoundingClientRect();
+    const { left, right } = tab.getBoundingClientRect();
+    if (left < bounds.left) container.scrollLeft += left - bounds.left;
+    else if (right > bounds.right) container.scrollLeft += right - bounds.right;
   }, [activeTab]);
 
   return (
     <Tabs
       variant="outline"
-      value={props.tabs?.some((tab) => tab.id === activeTab) ? activeTab : props.tabs?.[0]?.id}
+      value={activeTab}
       classNames={{ list: classes.tabsList, tab: classes.tab }}
       keepMounted={false}
       radius="md"
       onChange={(tab) => {
-        if (!tab) return;
+        if (!tab || tab === activeTab) return;
         const url = new URL(window.location.href);
         url.searchParams.set("tab", tab);
-        window.history.replaceState(window.history.state, "", url.toString());
-        setActiveTab(tab);
+        void navigate(`${url.pathname}${url.search}${url.hash}`, {
+          overwriteLastHistoryEntry: true,
+          keepScrollPosition: true,
+        });
       }}
     >
       <div ref={wrapperRef} className={classes.tabsWrapper}>

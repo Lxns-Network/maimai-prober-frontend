@@ -12,7 +12,7 @@ import { ManagedModalsBackGuard } from "@/components/ModalProvider/ManagedModals
 import { notifications, Notifications } from "@mantine/notifications";
 import { redirectExpiredSessionToLogin } from "@/utils/session";
 import * as Sentry from "@sentry/react";
-import { usePageContext } from "vike-react/usePageContext";
+import { usePageScrollRestoration } from "@/hooks/usePageScrollRestoration";
 
 import { QueryClientProvider } from "@tanstack/react-query";
 import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
@@ -63,7 +63,6 @@ const baseTheme = {
 };
 
 function LayoutInner({ children }: { children: React.ReactNode }) {
-  const pageContext = usePageContext();
   const { config, isLoading: isSiteConfigLoading } = useSiteConfig();
   const { error: userTokenError } = useUserToken();
   const { toggle, fullscreen } = useFullscreenDocument();
@@ -97,6 +96,7 @@ function LayoutInner({ children }: { children: React.ReactNode }) {
   }, [themeColor]);
   const [opened, setOpened] = useState(false);
   const viewport = useRef<HTMLDivElement>(null);
+  usePageScrollRestoration(viewport);
 
   useVersionChecker();
 
@@ -130,13 +130,6 @@ function LayoutInner({ children }: { children: React.ReactNode }) {
       redirectExpiredSessionToLogin();
     }
   }, [userTokenError]);
-
-  useEffect(() => {
-    // 有 hash 时保留文档滚动位置，避免与锚点定位竞争
-    if (viewport.current && !window.location.hash) {
-      viewport.current.scrollTo({ top: 0, behavior: "smooth" });
-    }
-  }, [pageContext.urlPathname]);
 
   useEffect(() => {
     if (isSiteConfigLoading || !config) return;

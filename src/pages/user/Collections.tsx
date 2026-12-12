@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useReducer, useState } from "react";
 import { getCollectionById, getPlayerCollectionById } from "@/utils/api/player.ts";
 import { Text, Space, Checkbox, Flex, Group, Select } from "@mantine/core";
-import { usePrevious, useToggle } from "@mantine/hooks";
+import { usePrevious } from "@mantine/hooks";
+import { useHistoryState } from "@/hooks/useHistoryState";
 import { RequiredSong } from "@/components/Collections/RequiredSong";
 import { CollectionCombobox } from "@/components/Collections/CollectionCombobox.tsx";
 import { IconPlaylist, IconPlaylistOff } from "@tabler/icons-react";
@@ -14,6 +15,7 @@ import useGame from "@/hooks/useGame.ts";
 import { Game } from "@/types/game";
 import { CollectionCard } from "@/components/Collections/CollectionCard.tsx";
 import { usePageContext } from "vike-react/usePageContext";
+import { replacePageQuery } from "@/utils/pageQuery";
 import { AnimatePresence, motion } from "motion/react";
 import { match } from "ts-pattern";
 
@@ -82,7 +84,7 @@ const reducer = (state: State, action: Action): State => {
 const CollectionsContent = () => {
   const pageContext = usePageContext();
   const searchParams = new URLSearchParams(pageContext.urlParsed.search);
-  const [game] = useGame();
+  const [game] = useGame({ getInitialValueInEffect: false });
   const prevGame = usePrevious(game);
   const [state, dispatch] = useReducer(reducer, {
     collectionType: (() => {
@@ -101,9 +103,9 @@ const CollectionsContent = () => {
     game,
     collectionType,
   );
-  const [displayCollectionType, setDisplayCollectionType] = useState<string | null>(null);
   const [collection, setCollection] = useState<CollectionProps | null>(null);
-  const [onlyRequired, toggleOnlyRequired] = useToggle();
+  const collectionKey = `${game}:${collectionType}:${collection?.id}`;
+  const [onlyRequired, setOnlyRequired] = useHistoryState("onlyRequired", false);
   const [isCollectionLoading, setIsCollectionLoading] = useState(false);
   const isLoggedOut = !localStorage.getItem("token");
 
@@ -115,8 +117,6 @@ const CollectionsContent = () => {
 
   useEffect(() => {
     if (prevGame !== undefined && prevGame !== game) {
-      window.history.replaceState(null, "", window.location.pathname);
-      dispatch({ type: "RESET_COLLECTION_ID" });
       dispatch({
         type: "SET_FROM_SELECT",
         payload: { collectionType: game === "maimai" ? "plate" : "trophy" },
@@ -160,26 +160,14 @@ const CollectionsContent = () => {
   }, [collectionId, collectionType, game, prevGame, isLoggedOut, selectedCollection]);
 
   useEffect(() => {
-    const timer = setTimeout(() => {
-      setDisplayCollectionType(collectionType);
-    }, 300);
-
-    return () => clearTimeout(timer);
-  }, [collectionType]);
-
-  useEffect(() => {
-    if (
-      !collection ||
-      collection.id !== collectionId ||
-      (prevGame !== undefined && prevGame !== game)
-    )
-      return;
-    window.history.replaceState(
-      null,
-      "",
-      `${window.location.pathname}?game=${game}&collection_type=${collectionType || ""}&collection_id=${collection.id}`,
-    );
-  }, [collection, collectionId, collectionType, game, prevGame]);
+    if (!collectionType || (prevGame !== undefined && prevGame !== game)) return;
+    return replacePageQuery((params) => {
+      params.set("game", game);
+      params.set("collection_type", collectionType);
+      if (collectionId === null) params.delete("collection_id");
+      else params.set("collection_id", String(collectionId));
+    });
+  }, [collectionId, collectionType, game, prevGame]);
 
   const records = useMemo(() => {
     if (!collection?.required) return [];
@@ -216,11 +204,6 @@ const CollectionsContent = () => {
               type: "SET_FROM_SELECT",
               payload: { collectionType: value },
             });
-            window.history.replaceState(
-              null,
-              "",
-              `${window.location.pathname}?game=${game}&collection_type=${value || ""}`,
-            );
           }}
           allowDeselect={false}
           w="30%"
@@ -248,7 +231,7 @@ const CollectionsContent = () => {
       <Checkbox
         label="仅显示要求曲目的收藏品"
         checked={onlyRequired}
-        onChange={() => toggleOnlyRequired()}
+        onChange={(event) => setOnlyRequired(event.currentTarget.checked)}
       />
       <AnimatePresence mode="wait" initial={false}>
         {match(Boolean(collectionId !== null && collection))
@@ -260,7 +243,7 @@ const CollectionsContent = () => {
               exit={{ opacity: 0 }}
               transition={{ duration: 0.2 }}
             >
-              <CollectionCard collection={collection} collectionType={displayCollectionType} />
+              <CollectionCard collection={collection} collectionType={collectionType} />
               <Space h="md" />
               <LoginAlert
                 content="你需要登录查分器账号才能查看你的收藏品获取进度。"
@@ -269,6 +252,8 @@ const CollectionsContent = () => {
               />
               {collection?.required ? (
                 <RequiredSong
+                  key={collectionKey}
+                  viewKey={collectionKey}
                   collection={collection}
                   records={records}
                   loading={isCollectionLoading}

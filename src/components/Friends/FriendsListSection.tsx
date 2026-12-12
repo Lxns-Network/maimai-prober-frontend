@@ -38,6 +38,7 @@ import useGame from "@/hooks/useGame";
 import { FriendItem } from "@/types/friend";
 import { Game } from "@/types/game";
 import { getFriendLoadErrorMessage, MAX_FRIENDS } from "@/utils/api/friend";
+import { replacePageQuery } from "@/utils/pageQuery";
 import { AddFriendButton } from "./AddFriendButton";
 import { FriendCard, FriendCardSkeleton, SelfRankCard } from "./FriendCard";
 
@@ -104,7 +105,6 @@ export const FriendsListSection = () => {
   const { friends, isLoading, error, refetch } = useFriends();
   const { player } = usePlayer(game);
   const { user } = useUser();
-  const setListSearch = useFriendStore((state) => state.setListSearch);
   const openBlocks = useFriendStore((state) => state.openBlocks);
 
   const [initialState] = useState(() => readListState(window.location.search));
@@ -207,22 +207,17 @@ export const FriendsListSection = () => {
   // 好友列表加载完成前无法校正页码，先原样保留 URL 中的页码。
   const pageForUrl = friends.length > 0 ? currentPage : page;
 
-  useEffect(() => {
-    const url = new URL(window.location.href);
-    LIST_PARAMS.forEach((param) => url.searchParams.delete(param));
-    if (search.trim()) url.searchParams.set("search", search.trim());
-    if (onlyFavorite) url.searchParams.set("favorite", "1");
-    if (sortBy !== "default") url.searchParams.set("sort", sortBy);
-    if (pageForUrl > 1) url.searchParams.set("page", String(pageForUrl));
-
-    const nextUrl = `${url.pathname}${url.search}${url.hash}`;
-    if (nextUrl !== `${window.location.pathname}${window.location.search}${window.location.hash}`) {
-      window.history.replaceState(window.history.state, "", nextUrl);
-    }
-    const back = new URLSearchParams(url.search);
-    back.set("tab", "friends");
-    setListSearch(`?${back.toString()}`);
-  }, [search, onlyFavorite, sortBy, pageForUrl, setListSearch]);
+  useEffect(
+    () =>
+      replacePageQuery((params) => {
+        LIST_PARAMS.forEach((param) => params.delete(param));
+        if (search.trim()) params.set("search", search.trim());
+        if (onlyFavorite) params.set("favorite", "1");
+        if (sortBy !== "default") params.set("sort", sortBy);
+        if (pageForUrl > 1) params.set("page", String(pageForUrl));
+      }),
+    [search, onlyFavorite, sortBy, pageForUrl],
+  );
 
   const filtering = !!term || onlyFavorite;
   const atLimit = !filtering && friends.length >= MAX_FRIENDS;

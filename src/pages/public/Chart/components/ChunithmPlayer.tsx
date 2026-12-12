@@ -15,6 +15,7 @@ import { usePageContext } from "vike-react/usePageContext";
 import { navigate } from "vike/client/router";
 import useSongListStore from "@/hooks/useSongListStore";
 import useChunithmChartSettingsStore from "@/hooks/useChunithmChartSettingsStore";
+import useOverlayNavigationStore from "@/hooks/useOverlayNavigationStore";
 import { getScoreCardBackgroundColor, getTransparentColor } from "@/utils/color";
 import { useWakeLock } from "./ChartCanvas/hooks/useWakeLock";
 import { useChartPreview } from "../chunithm/hooks/useChartPreview";
@@ -234,7 +235,10 @@ function Preview({ onRetry, children, ...options }: PreviewProps & ChartPlayerPr
                     c={selected ? "white" : color}
                     onClick={() => {
                       if (!selected || preview.changingDifficulty)
-                        void navigate(selectChunithmChartDifficulty(window.location.href, index));
+                        void navigate(selectChunithmChartDifficulty(window.location.href, index), {
+                          overwriteLastHistoryEntry:
+                            useOverlayNavigationStore.getState().returnLabel !== null,
+                        });
                     }}
                   >
                     <Text span fz={10} lh={1}>
