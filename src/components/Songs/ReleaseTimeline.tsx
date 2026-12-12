@@ -25,6 +25,7 @@ import {
 } from "@tabler/icons-react";
 import { Link } from "@/components/Link";
 import { ChartLevelBadge, ChartTypeBadge } from "@/components/ChartBadge";
+import { SongDisabledIndicator } from "@/components/SongDisabledIndicator.tsx";
 import { ASSET_URL } from "@/main";
 import useGame from "@/hooks/useGame.ts";
 import useSongListStore from "@/hooks/useSongListStore.ts";
@@ -101,14 +102,16 @@ const EntryRow = ({
 
   return (
     <Link to={`/songs?game=${game}&song_id=${song.id}`} replace className={classes.row}>
-      <Avatar
-        src={`${ASSET_URL}/${game}/jacket/${songList.getSongResourceId(song.id)}.png!webp`}
-        size={56}
-        radius="md"
-        imageProps={{ loading: "lazy" }}
-      >
-        <IconPhotoOff size={18} />
-      </Avatar>
+      <SongDisabledIndicator disabled={song.disabled} size="sm">
+        <Avatar
+          src={`${ASSET_URL}/${game}/jacket/${songList.getSongResourceId(song.id)}.png!webp`}
+          size={56}
+          radius="md"
+          imageProps={{ loading: "lazy" }}
+        >
+          <IconPhotoOff size={18} />
+        </Avatar>
+      </SongDisabledIndicator>
       <Box miw={0} flex={1}>
         <Group gap={4} wrap="nowrap" miw={0}>
           <Text span truncate size="sm" fw={600} lh="20px">

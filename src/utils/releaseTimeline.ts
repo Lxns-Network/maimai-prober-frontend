@@ -74,7 +74,7 @@ export function buildReleaseTimeline(songs: readonly ReleaseSong[], now: Date): 
 
   for (const song of [...songs].sort((a, b) => a.id - b.id)) {
     const songDate = song.release_date;
-    if (song.disabled || !songDate) continue;
+    if (!songDate) continue;
 
     const chartsByDate = new Map<string, ReleaseChart[]>();
     for (const chart of listCharts(song)) {

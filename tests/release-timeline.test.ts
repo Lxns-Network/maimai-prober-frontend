@@ -204,7 +204,7 @@ describe("buildReleaseTimeline", () => {
     ]);
   });
 
-  it("skips disabled songs and songs without a release date", () => {
+  it("includes disabled songs with a release date and skips songs without one", () => {
     const days = buildReleaseTimeline(
       [
         song(10, "2026-10-01", { dx: charts("dx", "2026-10-01") }, { disabled: true }),
@@ -215,8 +215,9 @@ describe("buildReleaseTimeline", () => {
     );
 
     expect(summary(days)).toEqual([
-      { date: "2026-10-01", upcoming: false, songs: [12], charts: [] },
+      { date: "2026-10-01", upcoming: false, songs: [10, 12], charts: [] },
     ]);
+    expect(days[0].songs[0].song.disabled).toBe(true);
   });
 
   it("treats a day as upcoming until 07:00 Beijing time on that day", () => {
