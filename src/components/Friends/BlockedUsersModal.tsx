@@ -44,12 +44,13 @@ export const BlockedUsersModal = () => {
           description={getFriendLoadErrorMessage(error)}
           onRetry={() => void refetch()}
           iconSize={48}
+          py="sm"
         />
       );
     }
 
     if (blocks.length === 0) {
-      return <EmptyState icon={<IconUserX size={48} stroke={1.5} />} title="黑名单为空" />;
+      return <EmptyState icon={<IconUserX size={48} stroke={1.5} />} title="黑名单为空" py="sm" />;
     }
 
     return (

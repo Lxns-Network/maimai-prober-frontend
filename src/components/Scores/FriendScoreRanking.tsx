@@ -57,7 +57,11 @@ export const FriendScoreRanking = ({
 
   if (isTokenUndefined()) {
     return (
-      <EmptyState icon={<IconDatabaseOff size={64} stroke={1.5} />} title="请登录后查看好友排行" />
+      <EmptyState
+        icon={<IconDatabaseOff size={64} stroke={1.5} />}
+        title="请登录后查看好友排行"
+        py={0}
+      />
     );
   }
 
@@ -71,7 +75,7 @@ export const FriendScoreRanking = ({
 
   if (friends.length === 0) {
     return (
-      <EmptyState icon={<IconAddressBookOff size={64} stroke={1.5} />} title="暂无好友">
+      <EmptyState icon={<IconAddressBookOff size={64} stroke={1.5} />} title="暂无好友" py={0}>
         <Button
           component="a"
           href="/friends"
@@ -93,12 +97,19 @@ export const FriendScoreRanking = ({
         title="好友排行加载失败"
         description={getFriendLoadErrorMessage(error)}
         onRetry={() => void refetch()}
+        py={0}
       />
     );
   }
 
   if (friendScores.length === 0) {
-    return <EmptyState icon={<IconAddressBookOff size={64} stroke={1.5} />} title="暂无好友成绩" />;
+    return (
+      <EmptyState
+        icon={<IconAddressBookOff size={64} stroke={1.5} />}
+        title="暂无好友成绩"
+        py={0}
+      />
+    );
   }
 
   const target = chartKey(score);

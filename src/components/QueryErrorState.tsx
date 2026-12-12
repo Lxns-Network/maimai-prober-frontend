@@ -1,11 +1,8 @@
-import { ReactNode } from "react";
 import { Button } from "@mantine/core";
 import { IconAlertCircle, IconRefresh } from "@tabler/icons-react";
-import { EmptyState } from "./EmptyState.tsx";
+import { EmptyState, EmptyStateProps } from "./EmptyState.tsx";
 
-interface QueryErrorStateProps {
-  title?: ReactNode;
-  description?: ReactNode;
+interface QueryErrorStateProps extends Omit<EmptyStateProps, "icon" | "children"> {
   onRetry?: () => void;
   iconSize?: number;
 }
@@ -15,12 +12,14 @@ export function QueryErrorState({
   description,
   onRetry,
   iconSize = 64,
+  ...others
 }: QueryErrorStateProps) {
   return (
     <EmptyState
       icon={<IconAlertCircle size={iconSize} stroke={1.5} />}
       title={title}
       description={description}
+      {...others}
     >
       {onRetry && (
         <Button

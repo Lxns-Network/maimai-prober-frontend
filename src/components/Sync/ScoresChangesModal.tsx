@@ -79,10 +79,12 @@ const ScoresChangesTable = ({ game, scores }: { game: Game; scores: ScoreChanges
       pinFirstColumn
       horizontalSpacing="md"
       // DataTable 的 mih/miw 仅透传内层 table，需用 minHeight 撑开根容器以防空状态覆盖层被 overflow: hidden 裁切
-      minHeight={isEmpty ? 220 : undefined}
+      minHeight={isEmpty ? 150 : undefined}
       miw={isEmpty ? undefined : 700}
       noHeader={isEmpty}
-      emptyState={<EmptyState icon={<IconDatabaseOff size={48} stroke={1.5} />} title="没有记录" />}
+      emptyState={
+        <EmptyState icon={<IconDatabaseOff size={48} stroke={1.5} />} title="没有记录" py={0} />
+      }
       rowBackgroundColor={(score, i) => {
         if (!containsOld(score)) {
           return { dark: "rgb(37,64,46)", light: "rgb(233,252,239)" };

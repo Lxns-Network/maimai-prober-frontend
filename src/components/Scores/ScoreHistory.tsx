@@ -24,7 +24,11 @@ export const ScoreHistory = ({
 
   if (isLoggedOut) {
     return (
-      <EmptyState icon={<IconDatabaseOff size={64} stroke={1.5} />} title="请登录后查看历史记录" />
+      <EmptyState
+        icon={<IconDatabaseOff size={64} stroke={1.5} />}
+        title="请登录后查看历史记录"
+        py={0}
+      />
     );
   }
 

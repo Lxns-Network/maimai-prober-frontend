@@ -459,6 +459,7 @@ export const ChartComment = ({
           <EmptyState
             icon={<Image src="/empty.webp" w={240} />}
             title={isLoggedOut ? "请登录后查看玩家评论" : "还没有人发表看法呢~"}
+            py={0}
           />
         ) : (
           <Paper w="100%" p="md" radius="sm" withBorder>

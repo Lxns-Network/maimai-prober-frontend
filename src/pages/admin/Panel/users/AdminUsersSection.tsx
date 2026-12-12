@@ -291,7 +291,7 @@ const AdminUsersContent = () => {
           verticalSpacing="xs"
           mih={displayUsers.length === 0 ? 150 : 0}
           emptyState={
-            <EmptyState icon={<IconDatabaseOff size={48} stroke={1.5} />} title="没有记录" />
+            <EmptyState icon={<IconDatabaseOff size={48} stroke={1.5} />} title="没有记录" py={0} />
           }
           columns={[
             {

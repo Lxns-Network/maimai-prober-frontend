@@ -23,6 +23,7 @@ export const ScoreRanking = ({
       <EmptyState
         icon={<IconDatabaseOff size={64} stroke={1.5} />}
         title={isLoggedOut ? "请登录后查看排行" : "请同步游戏数据后查看排行"}
+        py={0}
       />
     );
   }
@@ -36,7 +37,9 @@ export const ScoreRanking = ({
   }
 
   if (!rankingScores || rankingScores.length === 0) {
-    return <EmptyState icon={<IconDatabaseOff size={64} stroke={1.5} />} title="暂无排行数据" />;
+    return (
+      <EmptyState icon={<IconDatabaseOff size={64} stroke={1.5} />} title="暂无排行数据" py={0} />
+    );
   }
 
   return (

@@ -230,6 +230,7 @@ const EditCollectionModalContent = ({
               <EmptyState
                 icon={<IconDatabaseOff size={64} stroke={1.5} />}
                 title={`没有搜索到${metadata.title}，请输入其它关键词`}
+                py={0}
               />
             ) : (
               <Stack gap="xs">

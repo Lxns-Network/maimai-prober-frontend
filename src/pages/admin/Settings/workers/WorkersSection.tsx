@@ -351,7 +351,11 @@ export const WorkersSection = () => {
           verticalSpacing="xs"
           mih={displayWorkers.length === 0 ? 150 : 0}
           emptyState={
-            <EmptyState icon={<IconDatabaseOff size={48} stroke={1.5} />} title="暂无工作节点" />
+            <EmptyState
+              icon={<IconDatabaseOff size={48} stroke={1.5} />}
+              title="暂无工作节点"
+              py={0}
+            />
           }
           columns={[
             {
