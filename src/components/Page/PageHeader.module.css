@@ -2,6 +2,15 @@
   position: relative;
   background: light-dark(var(--mantine-color-gray-0), var(--mantine-color-dark-8));
 
+  &::before {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    bottom: 100%;
+    height: var(--game-tabs-height);
+    background: inherit;
+  }
+
   @mixin smaller-than $mantine-breakpoint-md {
     text-align: center;
   }

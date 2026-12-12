@@ -3,6 +3,8 @@
   --home-muted: light-dark(var(--mantine-color-gray-6), var(--mantine-color-dark-1));
 
   overflow: hidden;
+  margin-top: calc(-1 * var(--game-tabs-height));
+  padding-top: var(--game-tabs-height);
   padding-bottom: 64px;
   background: radial-gradient(
     ellipse at 90% 0%,
