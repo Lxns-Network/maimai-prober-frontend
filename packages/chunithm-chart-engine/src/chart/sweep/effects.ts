@@ -160,8 +160,12 @@ export const SECTION_RESOURCE: readonly number[] = [8, 7, 6, 5, 4, 4, 3, 3, 2, 2
 const BEAM_RESOURCE = 48;
 const SLIDE_KEEP_RESOURCE = 44;
 const CHARA_LOCAL_RESOURCE = 22;
-/** Native directional CHR selection: UP, DW, CE, RC, LC, RS, LS, BS. */
-const CHARA_GLOBAL_RESOURCES = [14, 15, 16, 18, 17, 20, 19, 21] as const;
+/** Native directional CHR selection (0xBFFBB0 -> NotesCharaEffectTableRecord): UP, DW, CE, RC, LC, RS, LS, BS. */
+const CHARA_GLOBAL_RESOURCES = [14, 15, 16, 17, 18, 19, 20, 21] as const;
+/** Mirror-option directional CHR selection: swaps RC/LC and RS/LS. */
+const CHARA_GLOBAL_RESOURCES_MIRROR = [14, 15, 16, 18, 17, 20, 19, 21] as const;
+const charaGlobalResource = (direction: number, mirror?: boolean) =>
+  (mirror ? CHARA_GLOBAL_RESOURCES_MIRROR : CHARA_GLOBAL_RESOURCES)[direction];
 /** Lanes a chara effect's exclusion window spans by width colour, and the frames it holds. */
 export const CHARA_WINDOW: readonly number[] = [2, 4, 6, 8, 2, 12, 2, 16, 2, 2, 2, 2, 2, 2, 2, 32];
 export const CHARA_LOCAL_FRAMES = 1;
@@ -509,7 +513,7 @@ function writeEffectRequests(
       });
   };
   const chara = (at: number, span: number) => {
-    const resource = CHARA_GLOBAL_RESOURCES[record.getInt32(0x88, true)];
+    const resource = charaGlobalResource(record.getInt32(0x88, true), score.mirror);
     if (resource === undefined) return;
     const { local, global } = gate(at, span, stepFrames(step));
     if (local)
@@ -735,7 +739,7 @@ export function effectSweep(input: EffectInput, gate = createCharaGate()): Effec
       ((object.className === "SlideNote" || object.className === "HoldNote") &&
         record.getUint8(0x8c))
     ) {
-      const id = CHARA_GLOBAL_RESOURCES[record.getInt32(0x88, true)];
+      const id = charaGlobalResource(record.getInt32(0x88, true), input.score.mirror);
       if (id !== undefined) {
         possible.add(id);
         possible.add(CHARA_LOCAL_RESOURCE);

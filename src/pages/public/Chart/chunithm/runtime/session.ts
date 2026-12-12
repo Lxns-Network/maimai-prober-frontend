@@ -580,8 +580,9 @@ export function createPreviewSession(input: PreviewSessionInput): () => void {
     try {
       const next = await worker.compute(speedRow, scope.signal, row);
       if (scope.signal.aborted) return;
-      await effectHost?.ensureEffects(next.effects);
-      if (next.mirrored) await effectHost?.ensureEffects(next.mirrored.effects);
+      await effectHost?.ensureEffects(
+        next.mirrored ? [next.effects, next.mirrored.effects] : next.effects,
+      );
       if (scope.signal.aborted) return;
       // Export keeps its original timeline for the whole capture.
       if (capturing) return;
@@ -650,8 +651,9 @@ export function createPreviewSession(input: PreviewSessionInput): () => void {
     try {
       const next = await worker.compute(speedRow, scope.signal, timingRow);
       if (scope.signal.aborted) return;
-      await effectHost?.ensureEffects(next.effects);
-      if (next.mirrored) await effectHost?.ensureEffects(next.mirrored.effects);
+      await effectHost?.ensureEffects(
+        next.mirrored ? [next.effects, next.mirrored.effects] : next.effects,
+      );
       if (scope.signal.aborted) return;
       await audio.connectSfx(next.timeline);
       if (scope.signal.aborted) return;
@@ -1263,7 +1265,7 @@ export function createPreviewSession(input: PreviewSessionInput): () => void {
             scene: host,
             effectList,
             manifest: effectManifest,
-            effects: first.effects,
+            effects: first.mirrored ? [first.effects, first.mirrored.effects] : first.effects,
             playMode,
             signal,
             textureOverride: search.get("texture"),

@@ -36,6 +36,8 @@ const TICK_BYTES = 32;
 
 /** The score the note layer reads: the timeline score, and each slide record's joints by record index. */
 export interface NoteScore extends NoteTimelineScore {
+  /** Whether the chart's lanes and directional effects are mirrored. */
+  mirror?: boolean;
   /** MET-derived measure boundaries in milliseconds, including the terminal zero-meter boundary. */
   barTimes?: Float32Array;
   /** One 36-byte view per joint of each slide record; absent when the score has no slide. */
@@ -111,6 +113,7 @@ export function noteScoreOf(bound: BoundScore): NoteScore {
       });
   });
   const score: NoteScore = {
+    mirror: bound.mirror,
     barTimes: Float32Array.from(bound.parsed.run.lines[2].items, (line) =>
       line.getFloat32(8, true),
     ),

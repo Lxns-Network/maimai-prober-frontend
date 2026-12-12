@@ -67,24 +67,28 @@ async function loadEffectBundle(input: {
   }
 }
 
+type EffectSources = LoadedChart["effects"] | readonly LoadedChart["effects"][];
+
 /** Shares textures across difficulties and loads the manual key beam only when the release has it. */
 export async function loadPreviewEffects(
   input: Omit<Parameters<typeof loadEffectBundle>[0], "ids" | "textureCache" | "manifest"> & {
     manifest?: Promise<EffectResourceList>;
-    effects: LoadedChart["effects"];
+    effects: EffectSources;
     playMode?: boolean;
   },
 ): Promise<
-  EffectHost & { ensureEffects(effects: LoadedChart["effects"], playMode?: boolean): Promise<void> }
+  EffectHost & { ensureEffects(effects: EffectSources, playMode?: boolean): Promise<void> }
 > {
   const { effects, manifest, playMode, ...rest } = input;
   const list = await (manifest ?? loadEffectResourceList(rest.effectList, rest.signal));
   const hasKeyBeam = list.effects.some((entry) => entry.id === KEY_BEAM_RESOURCE);
   const resourceInput = { ...rest, manifest: list, textureCache: new Map() as EffectTextureCache };
-  const idsFor = (chartEffects: LoadedChart["effects"], manual = false) => {
-    const ids = effectResourceIds(chartEffects);
-    if (manual && hasKeyBeam) ids.push(KEY_BEAM_RESOURCE);
-    return ids;
+  const idsFor = (chartEffects: EffectSources, manual = false) => {
+    const sources = Array.isArray(chartEffects) ? chartEffects : [chartEffects];
+    const ids = new Set<number>();
+    for (const source of sources) for (const id of effectResourceIds(source)) ids.add(id);
+    if (manual && hasKeyBeam) ids.add(KEY_BEAM_RESOURCE);
+    return [...ids].sort((a, b) => a - b);
   };
   const ids = idsFor(effects, playMode);
   const initial = await loadEffectBundle({ ...resourceInput, ids });
