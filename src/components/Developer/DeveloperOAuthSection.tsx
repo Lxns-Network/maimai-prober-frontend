@@ -1,3 +1,4 @@
+import { QueryErrorState } from "@/components/QueryErrorState";
 import {
   ActionIcon,
   Avatar,
@@ -19,6 +20,7 @@ import {
   Tooltip,
 } from "@mantine/core";
 import {
+  IconAppsOff,
   IconCalendar,
   IconCheck,
   IconChevronDown,
@@ -36,6 +38,7 @@ import { useDeleteOAuthApp } from "@/hooks/mutations/useDeveloperMutations.ts";
 import { useDisclosure } from "@mantine/hooks";
 import { openConfirmModal, openRetryModal } from "@/utils/modal.tsx";
 import { CreateOAuthClientModal } from "@/components/Developer/CreateOAuthClientModal.tsx";
+import { EmptyState } from "@/components/EmptyState";
 import { OAuthAppName } from "@/components/OAuthAppName.tsx";
 import pageClasses from "@/pages/Page.module.css";
 import classes from "./DeveloperOAuthSection.module.css";
@@ -178,7 +181,7 @@ const OAuthAppCard = ({
 };
 
 export const DeveloperOAuthSection = () => {
-  const { apps, isLoading, invalidate } = useOAuthApps();
+  const { apps, isLoading, error, invalidate } = useOAuthApps();
   const deleteOAuthAppMutation = useDeleteOAuthApp();
 
   const [opened, modal] = useDisclosure(false);
@@ -252,6 +255,8 @@ export const DeveloperOAuthSection = () => {
           <Group justify="center" m="md">
             <Loader />
           </Group>
+        ) : error && apps.length === 0 ? (
+          <QueryErrorState title="OAuth 应用加载失败" description={error} onRetry={invalidate} />
         ) : apps.length > 0 ? (
           <Stack gap="md">
             {apps.map((app) => (
@@ -272,9 +277,7 @@ export const DeveloperOAuthSection = () => {
             ))}
           </Stack>
         ) : (
-          <Text size="sm" c="dimmed" ta="center" py="xl">
-            你还没有创建任何 OAuth 应用
-          </Text>
+          <EmptyState icon={IconAppsOff} title="你还没有创建任何 OAuth 应用" />
         )}
       </Stack>
     </Card>

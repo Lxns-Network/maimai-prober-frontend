@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button, Card, Center, Container, Loader, Text, ThemeIcon, Title } from "@mantine/core";
 import { IconCircleCheck, IconLinkOff } from "@tabler/icons-react";
 import { navigate } from "vike/client/router";
-import { usePageContext } from "vike-react/usePageContext";
+import { useQueryState } from "nuqs";
 import { useQueryClient } from "@tanstack/react-query";
 import { useConfirmEmailVerification } from "@/hooks/mutations/useUserMutations.ts";
 import { queryKeys } from "@/hooks/queries/queryKeys.ts";
@@ -11,12 +11,8 @@ import classes from "../Form.module.css";
 type VerificationState = "verifying" | "verified" | "error";
 
 export default function VerifyEmail() {
-  const pageContext = usePageContext();
   const queryClient = useQueryClient();
-  const token = useMemo(
-    () => new URLSearchParams(pageContext.urlParsed.search).get("token") ?? "",
-    [pageContext.urlParsed.search],
-  );
+  const [token] = useQueryState("token");
   const verificationAttempt = useRef<{
     token: string;
     promise: Promise<{ email_verified: boolean }>;

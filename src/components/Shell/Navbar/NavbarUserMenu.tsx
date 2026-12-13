@@ -12,6 +12,7 @@ import { useUser } from "@/hooks/queries/useUser.ts";
 import { useUnreadCount } from "@/hooks/queries/useUnreadCount.ts";
 import { useLogoutUser } from "@/hooks/mutations/useUserMutations.ts";
 import { profilePath } from "@/utils/profile.ts";
+import { NavbarButtonSkeleton } from "./NavbarButton";
 import classes from "./Navbar.module.css";
 
 interface NavbarUserMenuProps {
@@ -19,9 +20,11 @@ interface NavbarUserMenuProps {
 }
 
 export const NavbarUserMenu = ({ onClose }: NavbarUserMenuProps) => {
-  const { user } = useUser();
+  const { user, isLoading } = useUser();
   const unreadCount = useUnreadCount();
   const { mutate: mutateLogout } = useLogoutUser();
+
+  if (isLoading) return <NavbarButtonSkeleton avatar />;
 
   const go = (to: string) => {
     void navigate(to);
@@ -53,7 +56,7 @@ export const NavbarUserMenu = ({ onClose }: NavbarUserMenuProps) => {
               </div>
             </Indicator>
             <Text size="sm" fw={500} truncate flex={1}>
-              {user?.name}
+              {user?.name || "用户"}
             </Text>
             <IconSelector size={16} stroke={1.5} className={classes.navbarLinkIcon} />
           </Group>

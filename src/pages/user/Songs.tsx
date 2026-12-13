@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
-import { Text, Flex, Anchor, Space } from "@mantine/core";
+import { Text, Anchor, Box, Space } from "@mantine/core";
+import { EmptyState } from "@/components/EmptyState";
+import { QueryErrorState } from "@/components/QueryErrorState";
 import { SongCombobox } from "@/components/SongCombobox.tsx";
-import { IconListDetails } from "@tabler/icons-react";
+import { IconMusic } from "@tabler/icons-react";
 import { Link } from "@/components/Link";
 import { LoginAlert } from "@/components/LoginAlert";
 import { SongCard } from "@/components/Songs/SongCard.tsx";
@@ -11,77 +13,37 @@ import useSongListStore from "@/hooks/useSongListStore.ts";
 import { Page } from "@/components/Page/Page.tsx";
 import { ChunithmScoreProps, MaimaiScoreProps } from "@/types/score";
 import useGame from "@/hooks/useGame.ts";
-import { getSongCollections, SongCollectionItemProps } from "@/utils/api/song/song.tsx";
-import { usePageContext } from "vike-react/usePageContext";
+import { songQuery } from "@/utils/gameQuery";
+import { useSongCollections } from "@/hooks/queries/useCollectionList";
+import { useQueryStates } from "nuqs";
 import { useSongBests } from "@/hooks/queries/useSongBests.ts";
-import { replacePageQuery } from "@/utils/pageQuery";
 import type { Game } from "@/types/game";
 import { ReleaseTimeline } from "@/components/Songs/ReleaseTimeline.tsx";
 import { AnimatePresence, motion } from "motion/react";
 import { match } from "ts-pattern";
 
-const SongsContent = ({ game }: { game: Game }) => {
-  const pageContext = usePageContext();
-  const searchParams = new URLSearchParams(pageContext.urlParsed.search);
+const SongsContent = ({
+  game,
+  songId,
+  onSelect,
+}: {
+  game: Game;
+  songId: number | null;
+  onSelect: (id: number) => void;
+}) => {
   const songList = useSongListStore((state) => state[game]);
-  const [selection, setSelection] = useState(() => {
-    const id = searchParams.get("song_id");
-    const urlGame = searchParams.get("game");
-    return {
-      game,
-      songId: id && (!urlGame || urlGame === game) && !isNaN(parseInt(id)) ? parseInt(id) : null,
-    };
-  });
-  if (selection.game !== game) setSelection({ game, songId: null });
-  const songId = selection.game === game ? selection.songId : null;
   const song = songId ? (songList.find(songId) ?? null) : null;
   const [scores, setScores] = useState<(MaimaiScoreProps | ChunithmScoreProps)[]>([]);
-  const [songCollections, setSongCollections] = useState<SongCollectionItemProps[] | null>(null);
-
-  const { scores: fetchedScores } = useSongBests(game, song);
-
-  useEffect(() => {
-    if (songId && !song) return;
-    return replacePageQuery((params) => {
-      params.set("game", game);
-      if (song) params.set("song_id", String(song.id));
-      else params.delete("song_id");
-    });
-  }, [song, songId, game]);
+  const collections = useSongCollections(game, song?.id);
+  const { scores: fetchedScores, error, refetch } = useSongBests(game, song);
 
   useEffect(() => {
     setScores(fetchedScores);
   }, [fetchedScores, game, songId]);
 
-  const selectedSongId = song?.id;
-  useEffect(() => {
-    setSongCollections(null);
-    if (!selectedSongId) return;
-    let cancelled = false;
-    getSongCollections(game, selectedSongId).then(
-      (data) => {
-        if (!cancelled) setSongCollections(data);
-      },
-      (error) => {
-        if (!cancelled) {
-          console.error("获取关联收藏品失败", error);
-          setSongCollections(null);
-        }
-      },
-    );
-    return () => {
-      cancelled = true;
-    };
-  }, [selectedSongId, game]);
-
   return (
     <div>
-      <SongCombobox
-        value={songId ?? undefined}
-        onOptionSubmit={(value) => setSelection({ game, songId: value || null })}
-        radius="md"
-        mb={4}
-      />
+      <SongCombobox value={songId ?? undefined} onOptionSubmit={onSelect} radius="md" mb={4} />
       <Text c="dimmed" size="xs">
         你可以使用曲目 ID、曲名、艺术家或
         <Anchor component={Link} to="/alias/vote">
@@ -106,9 +68,25 @@ const SongsContent = ({ game }: { game: Game }) => {
                 mb="md"
                 radius="md"
               />
+              {error && !fetchedScores.length && (
+                <Box mb="md">
+                  <QueryErrorState title="最佳成绩加载失败" description={error} onRetry={refetch} />
+                </Box>
+              )}
               <SongDifficultyList song={song} scores={scores} setScores={setScores} />
-              {songCollections && songCollections.length > 0 && (
-                <SongCollections collections={songCollections} mt="md" />
+              {collections.error && !collections.data ? (
+                <Box mt="md">
+                  <QueryErrorState
+                    title="关联收藏品加载失败"
+                    description={collections.error}
+                    onRetry={collections.refetch}
+                  />
+                </Box>
+              ) : (
+                collections.data &&
+                collections.data.length > 0 && (
+                  <SongCollections collections={collections.data} mt="md" />
+                )
               )}
             </motion.div>
           ))
@@ -120,10 +98,7 @@ const SongsContent = ({ game }: { game: Game }) => {
               exit={{ opacity: 0 }}
               transition={{ duration: 0.2 }}
             >
-              <Flex gap="xs" align="center" direction="column" c="dimmed" mt="xl" mb="xl">
-                <IconListDetails size={64} stroke={1.5} />
-                <Text fz="sm">请选择一首曲目来查看曲目详情</Text>
-              </Flex>
+              <EmptyState icon={IconMusic} title="请选择一首曲目来查看曲目详情" />
             </motion.div>
           ))
           .exhaustive()}
@@ -133,8 +108,14 @@ const SongsContent = ({ game }: { game: Game }) => {
 };
 
 export default function Songs() {
-  const { urlOriginal } = usePageContext();
   const [game] = useGame({ getInitialValueInEffect: false });
+  const [query, setQuery] = useQueryStates(songQuery);
+  const changedGame = query.game !== null && query.game !== game;
+
+  useEffect(() => {
+    if (changedGame) void setQuery({ game, song_id: null });
+    else if (query.song_id && !query.game) void setQuery({ game });
+  }, [changedGame, game, query.game, query.song_id, setQuery]);
 
   return (
     <Page
@@ -146,7 +127,13 @@ export default function Songs() {
         {
           id: "details",
           name: "曲目详情",
-          children: <SongsContent key={urlOriginal} game={game} />,
+          children: (
+            <SongsContent
+              game={game}
+              songId={changedGame ? null : query.song_id}
+              onSelect={(id) => void setQuery(id ? { game, song_id: id } : { song_id: null })}
+            />
+          ),
         },
         { id: "calendar", name: "更新日历", children: <ReleaseTimeline game={game} /> },
       ]}

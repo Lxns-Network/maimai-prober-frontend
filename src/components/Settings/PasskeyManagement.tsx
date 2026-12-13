@@ -14,7 +14,18 @@ import {
   HoverCard,
   ThemeIcon,
 } from "@mantine/core";
-import { IconKey, IconTrash, IconEdit, IconFingerprint, IconCloud } from "@tabler/icons-react";
+import {
+  IconKey,
+  IconKeyOff,
+  IconTrash,
+  IconEdit,
+  IconFingerprint,
+  IconCloud,
+} from "@tabler/icons-react";
+import { EmptyState } from "@/components/EmptyState";
+import { QueryErrorState } from "@/components/QueryErrorState";
+import { parseAPIResponse } from "@/utils/api/response";
+import { getQueryErrorMessage } from "@/utils/errors";
 import {
   getPasskeys,
   registerPasskey,
@@ -32,6 +43,7 @@ import aaguidData from "@/data/aaguid.json";
 export const PasskeyManagement = () => {
   const [passkeys, setPasskeys] = useState<PasskeyProps[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const computedColorScheme = useComputedColorScheme();
 
   const getPasskeyInfo = (aaguid: string) => {
@@ -45,17 +57,12 @@ export const PasskeyManagement = () => {
 
   const loadPasskeys = useCallback(async () => {
     setLoading(true);
+    setLoadError(null);
     try {
-      const res = await getPasskeys();
-      const data = await res.json();
-      if (!data.success) {
-        openRetryModal("加载失败", data.message, loadPasskeys);
-        return;
-      }
-      setPasskeys(data.data || []);
+      const data = await parseAPIResponse<PasskeyProps[]>(await getPasskeys());
+      setPasskeys(data ?? []);
     } catch (error) {
-      openRetryModal("加载失败", `${error}`, loadPasskeys);
-      return;
+      setLoadError(getQueryErrorMessage(error));
     } finally {
       setLoading(false);
     }
@@ -193,10 +200,14 @@ export const PasskeyManagement = () => {
           </Button>
         </Group>
 
-        {passkeys.length === 0 ? (
-          <Text c="dimmed" ta="center" py="xl">
-            你还没有添加任何通行密钥
-          </Text>
+        {loadError ? (
+          <QueryErrorState
+            title="通行密钥加载失败"
+            description={loadError}
+            onRetry={loadPasskeys}
+          />
+        ) : !loading && passkeys.length === 0 ? (
+          <EmptyState icon={IconKeyOff} title="你还没有添加任何通行密钥" />
         ) : (
           <Stack gap="sm">
             {passkeys.map((passkey) => (

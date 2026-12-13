@@ -227,13 +227,7 @@ export const FriendRequests = () => {
     if (currentQuery.requests.length === 0) {
       return (
         <EmptyState
-          icon={
-            direction === "incoming" ? (
-              <IconInbox size={64} stroke={1.5} />
-            ) : (
-              <IconMailForward size={64} stroke={1.5} />
-            )
-          }
+          icon={direction === "incoming" ? IconInbox : IconMailForward}
           title={direction === "incoming" ? "暂无收到的申请" : "暂无发出的申请"}
         />
       );

@@ -1,5 +1,4 @@
 import {
-  Alert,
   Anchor,
   Box,
   Button,
@@ -28,9 +27,8 @@ import { useEffect, useMemo, useState } from "react";
 import classes from "./EditCollectionModal.module.css";
 import LazyLoad from "@/components/LazyLoad";
 import { forceCheck } from "react-lazyload";
-import { IconDatabaseOff, IconHeartFilled, IconHelp, IconSearch } from "@tabler/icons-react";
-import { Icon } from "@/components/MdiIcon";
-import { mdiWebOff } from "@mdi/js";
+import { IconHeartFilled, IconHelp, IconSearch, IconSearchOff } from "@tabler/icons-react";
+import { QueryErrorState } from "@/components/QueryErrorState";
 import { useThrottledValue } from "@mantine/hooks";
 import { Marquee } from "@/components/Marquee.tsx";
 import { Game } from "@/types/game";
@@ -99,7 +97,7 @@ const EditCollectionModalContent = ({
   onCancel,
   onSubmit,
 }: EditCollectionModalContentProps) => {
-  const { collections, isLoading, error } = usePlayerCollections({ game, type });
+  const { collections, isLoading, error, refetch } = usePlayerCollections({ game, type });
   const [collectionId, setCollectionId] = useState(defaultValue);
   const [search, setSearch] = useState("");
   const throttledSearch = useThrottledValue(search, 1000);
@@ -207,19 +205,11 @@ const EditCollectionModalContent = ({
         style={{ flex: "0 0 auto" }}
       />
       {error ? (
-        <Alert
-          radius="md"
-          icon={<Icon path={mdiWebOff} />}
-          title={`没有获取到玩家${metadata.title}数据`}
-          color="red"
-          mb="md"
-        >
-          <Text size="sm">
-            {error instanceof Error
-              ? error.message
-              : "可能是网络连接已断开，请检查你的网络连接是否正常。"}
-          </Text>
-        </Alert>
+        <QueryErrorState
+          title={`玩家${metadata.title}加载失败`}
+          description={error}
+          onRetry={refetch}
+        />
       ) : (
         <ScrollArea.Autosize onScrollPositionChange={onScrollPositionChange} flex={1} mih={0}>
           <Radio.Group
@@ -228,7 +218,7 @@ const EditCollectionModalContent = ({
           >
             {cards.length === 0 ? (
               <EmptyState
-                icon={<IconDatabaseOff size={64} stroke={1.5} />}
+                icon={IconSearchOff}
                 title={`没有搜索到${metadata.title}，请输入其它关键词`}
                 py={0}
               />

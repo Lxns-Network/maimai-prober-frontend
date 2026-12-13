@@ -1,23 +1,22 @@
-import { useEffect, useMemo, useReducer, useState } from "react";
-import { getCollectionById, getPlayerCollectionById } from "@/utils/api/player.ts";
-import { Text, Space, Checkbox, Flex, Group, Select } from "@mantine/core";
+import { useEffect, useMemo } from "react";
+import { Space, Checkbox, Group, Select, Center, Loader, Box } from "@mantine/core";
 import { usePrevious } from "@mantine/hooks";
 import { useHistoryState } from "@/hooks/useHistoryState";
 import { RequiredSong } from "@/components/Collections/RequiredSong";
+import { EmptyState } from "@/components/EmptyState";
 import { CollectionCombobox } from "@/components/Collections/CollectionCombobox.tsx";
 import { IconPlaylist, IconPlaylistOff } from "@tabler/icons-react";
-import { openRetryModal } from "@/utils/modal.tsx";
+import { QueryErrorState } from "@/components/QueryErrorState";
 import { LoginAlert } from "@/components/LoginAlert";
 import { Page } from "@/components/Page/Page.tsx";
-import { useCollectionList } from "@/hooks/queries/useCollectionList.ts";
-import { CollectionProps, CollectionRequiredSongProps } from "@/types/player";
+import { useCollection, useCollectionList } from "@/hooks/queries/useCollectionList.ts";
+import { CollectionRequiredSongProps } from "@/types/player";
 import useGame from "@/hooks/useGame.ts";
+import { collectionQuery } from "@/utils/gameQuery";
 import { Game } from "@/types/game";
 import { CollectionCard } from "@/components/Collections/CollectionCard.tsx";
-import { usePageContext } from "vike-react/usePageContext";
-import { replacePageQuery } from "@/utils/pageQuery";
+import { useQueryStates } from "nuqs";
 import { AnimatePresence, motion } from "motion/react";
-import { match } from "ts-pattern";
 
 const collectionTypeData: Record<Game, { label: string; value: string }[]> = {
   maimai: [
@@ -34,140 +33,47 @@ const collectionTypeData: Record<Game, { label: string; value: string }[]> = {
   ],
 };
 
-interface State {
-  collectionType: string | null;
-  collectionId: number | null;
-}
-
-type Action =
-  | {
-      type: "SET_FROM_URL";
-      payload: { collectionType: string | null; collectionId: number | null };
-    }
-  | {
-      type: "SET_FROM_USER";
-      payload: { collectionType: string | null; collectionId: number | null };
-    }
-  | { type: "SET_FROM_SELECT"; payload: { collectionType: string | null } }
-  | { type: "RESET_COLLECTION_ID" };
-
-const reducer = (state: State, action: Action): State => {
-  switch (action.type) {
-    case "SET_FROM_URL":
-      return {
-        ...state,
-        collectionType: action.payload.collectionType,
-        collectionId: action.payload.collectionId,
-      };
-    case "SET_FROM_USER":
-      return {
-        ...state,
-        collectionType: action.payload.collectionType,
-        collectionId: action.payload.collectionId,
-      };
-    case "SET_FROM_SELECT":
-      return {
-        ...state,
-        collectionType: action.payload.collectionType,
-        collectionId: null,
-      };
-    case "RESET_COLLECTION_ID":
-      return {
-        ...state,
-        collectionId: null,
-      };
-    default:
-      return state;
-  }
-};
-
 const CollectionsContent = () => {
-  const pageContext = usePageContext();
-  const searchParams = new URLSearchParams(pageContext.urlParsed.search);
   const [game] = useGame({ getInitialValueInEffect: false });
   const prevGame = usePrevious(game);
-  const [state, dispatch] = useReducer(reducer, {
-    collectionType: (() => {
-      const type = searchParams.get("collection_type");
-      if (type && collectionTypeData[game].some((item) => item.value === type)) return type;
-      return game === "maimai" ? "plate" : "trophy";
-    })(),
-    collectionId: (() => {
-      const id = searchParams.get("collection_id");
-      return id && !isNaN(parseInt(id)) ? parseInt(id) : null;
-    })(),
-  });
-
-  const { collectionType, collectionId } = state;
-  const { collections, isLoading: isCollectionListLoading } = useCollectionList(
-    game,
-    collectionType,
-  );
-  const [collection, setCollection] = useState<CollectionProps | null>(null);
-  const collectionKey = `${game}:${collectionType}:${collection?.id}`;
+  const [query, setQuery] = useQueryStates(collectionQuery);
+  const changedGame = prevGame !== undefined && prevGame !== game;
+  const types = collectionTypeData[game];
+  const defaultType = types[0].value;
+  const collectionType = changedGame
+    ? defaultType
+    : (types.find((item) => item.value === query.collection_type)?.value ?? defaultType);
+  const collectionId = changedGame ? null : query.collection_id;
+  const list = useCollectionList(game, collectionType);
+  const { collections } = list;
+  const detail = useCollection(game, collectionType, collectionId);
+  const collection = detail.data ?? collections.find((item) => item.id === collectionId) ?? null;
+  const collectionKey = `${game}:${collectionType}:${collectionId}`;
   const [onlyRequired, setOnlyRequired] = useHistoryState("onlyRequired", false);
-  const [isCollectionLoading, setIsCollectionLoading] = useState(false);
-  const isLoggedOut = !localStorage.getItem("token");
 
   const filteredCollections = useMemo(
     () => collections.filter((item) => !onlyRequired || Boolean(item.required?.length)),
     [collections, onlyRequired],
   );
-  const selectedCollection = collections.find((item) => item.id === collectionId) ?? null;
 
   useEffect(() => {
-    if (prevGame !== undefined && prevGame !== game) {
-      dispatch({
-        type: "SET_FROM_SELECT",
-        payload: { collectionType: game === "maimai" ? "plate" : "trophy" },
-      });
+    if (changedGame) {
+      void setQuery({ game: query.game ? game : null, collection_type: null, collection_id: null });
+    } else if (
+      collectionId !== null &&
+      (query.game !== game || query.collection_type !== collectionType)
+    ) {
+      void setQuery({ game, collection_type: collectionType });
     }
-  }, [game, prevGame]);
-
-  useEffect(() => {
-    if (collectionId === null || !collectionType || (prevGame !== undefined && prevGame !== game))
-      return;
-    let cancelled = false;
-    setCollection(selectedCollection);
-
-    const loadCollection = async () => {
-      if (cancelled) return;
-      setIsCollectionLoading(true);
-      try {
-        let result: CollectionProps | undefined;
-        if (!isLoggedOut) {
-          const response = await getPlayerCollectionById(game, collectionType, collectionId);
-          const data = await response.json();
-          if (data.success) result = data.data;
-          else if (data.code !== 404) throw new Error(data.message);
-        }
-        // 玩家数据不存在时，仍然展示公共收藏品要求。
-        if (!result) {
-          const response = await getCollectionById(game, collectionType, collectionId);
-          result = await response.json();
-        }
-        if (!cancelled) setCollection(result ?? null);
-      } catch (error) {
-        if (!cancelled) openRetryModal("收藏品获取失败", `${error}`, loadCollection);
-      } finally {
-        if (!cancelled) setIsCollectionLoading(false);
-      }
-    };
-    void loadCollection();
-    return () => {
-      cancelled = true;
-    };
-  }, [collectionId, collectionType, game, prevGame, isLoggedOut, selectedCollection]);
-
-  useEffect(() => {
-    if (!collectionType || (prevGame !== undefined && prevGame !== game)) return;
-    return replacePageQuery((params) => {
-      params.set("game", game);
-      params.set("collection_type", collectionType);
-      if (collectionId === null) params.delete("collection_id");
-      else params.set("collection_id", String(collectionId));
-    });
-  }, [collectionId, collectionType, game, prevGame]);
+  }, [
+    changedGame,
+    collectionId,
+    collectionType,
+    game,
+    query.game,
+    query.collection_type,
+    setQuery,
+  ]);
 
   const records = useMemo(() => {
     if (!collection?.required) return [];
@@ -193,16 +99,82 @@ const CollectionsContent = () => {
     return Array.from(songMap.values());
   }, [collection]);
 
+  const renderCollection = () => {
+    if (detail.error && !detail.data) {
+      return (
+        <Box key="error" mt="md">
+          <QueryErrorState
+            title="收藏品加载失败"
+            description={detail.error}
+            onRetry={detail.refetch}
+          />
+        </Box>
+      );
+    }
+    if (detail.isLoading && !collection)
+      return (
+        <Center key="loading" py="xl">
+          <Loader />
+        </Center>
+      );
+    if (!collection) {
+      if (list.error && collections.length === 0) return null;
+      return (
+        <motion.div
+          key="empty"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.2 }}
+        >
+          <EmptyState icon={IconPlaylist} title="请选择一个收藏品来查看要求曲目" />
+        </motion.div>
+      );
+    }
+    return (
+      <motion.div
+        key="content"
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        exit={{ opacity: 0 }}
+        transition={{ duration: 0.2 }}
+      >
+        <CollectionCard collection={collection} collectionType={collectionType} />
+        <Space h="md" />
+        <LoginAlert
+          content="你需要登录查分器账号才能查看你的收藏品获取进度。"
+          mb="md"
+          radius="md"
+        />
+        {collection.required ? (
+          <RequiredSong
+            key={collectionKey}
+            viewKey={collectionKey}
+            collection={collection}
+            records={records}
+            loading={detail.isLoading}
+          />
+        ) : detail.isLoading ? (
+          <Center py="xl">
+            <Loader />
+          </Center>
+        ) : (
+          <EmptyState icon={IconPlaylistOff} title="该收藏品没有要求曲目" />
+        )}
+      </motion.div>
+    );
+  };
+
   return (
     <div>
       <Group gap="xs" mb="xs">
         <Select
-          data={collectionTypeData[game]}
+          data={types}
           value={collectionType}
           onChange={(value) => {
-            dispatch({
-              type: "SET_FROM_SELECT",
-              payload: { collectionType: value },
+            void setQuery({
+              collection_type: value === defaultType ? null : value,
+              collection_id: null,
             });
           }}
           allowDeselect={false}
@@ -215,14 +187,11 @@ const CollectionsContent = () => {
         />
         <CollectionCombobox
           collections={filteredCollections}
-          loading={isCollectionListLoading}
+          loading={list.isLoading}
           value={collectionId ?? undefined}
           onOptionSubmit={(value) => {
-            if (value === null) {
-              dispatch({ type: "RESET_COLLECTION_ID" });
-              return;
-            }
-            dispatch({ type: "SET_FROM_USER", payload: { collectionType, collectionId: value } });
+            if (value === null) void setQuery({ collection_id: null });
+            else void setQuery({ game, collection_type: collectionType, collection_id: value });
           }}
           radius="md"
           flex={1}
@@ -233,54 +202,17 @@ const CollectionsContent = () => {
         checked={onlyRequired}
         onChange={(event) => setOnlyRequired(event.currentTarget.checked)}
       />
+      {list.error && collections.length === 0 && (
+        <Box mt="md">
+          <QueryErrorState
+            title="收藏品列表加载失败"
+            description={list.error}
+            onRetry={list.refetch}
+          />
+        </Box>
+      )}
       <AnimatePresence mode="wait" initial={false}>
-        {match(Boolean(collectionId !== null && collection))
-          .with(true, () => (
-            <motion.div
-              key="content"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.2 }}
-            >
-              <CollectionCard collection={collection} collectionType={collectionType} />
-              <Space h="md" />
-              <LoginAlert
-                content="你需要登录查分器账号才能查看你的收藏品获取进度。"
-                mb="md"
-                radius="md"
-              />
-              {collection?.required ? (
-                <RequiredSong
-                  key={collectionKey}
-                  viewKey={collectionKey}
-                  collection={collection}
-                  records={records}
-                  loading={isCollectionLoading}
-                />
-              ) : (
-                <Flex gap="xs" align="center" direction="column" c="dimmed" mt="xl" mb="xl">
-                  <IconPlaylistOff size={64} stroke={1.5} />
-                  <Text fz="sm">该收藏品没有要求曲目</Text>
-                </Flex>
-              )}
-            </motion.div>
-          ))
-          .with(false, () => (
-            <motion.div
-              key="empty"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.2 }}
-            >
-              <Flex gap="xs" align="center" direction="column" c="dimmed" mt="xl" mb="xl">
-                <IconPlaylist size={64} stroke={1.5} />
-                <Text fz="sm">请选择一个收藏品来查看要求曲目</Text>
-              </Flex>
-            </motion.div>
-          ))
-          .exhaustive()}
+        {renderCollection()}
       </AnimatePresence>
     </div>
   );

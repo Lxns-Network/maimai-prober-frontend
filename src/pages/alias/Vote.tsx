@@ -18,17 +18,19 @@ import { AnimatePresence, motion } from "motion/react";
 import { match } from "ts-pattern";
 import {
   IconArrowsSort,
-  IconDatabaseOff,
   IconFilter,
+  IconGavel,
   IconPlus,
   IconRestore,
   IconSortAscending,
   IconSortDescending,
 } from "@tabler/icons-react";
 import { EmptyState } from "@/components/EmptyState.tsx";
+import { QueryErrorState } from "@/components/QueryErrorState";
 import { SongCombobox } from "@/components/SongCombobox.tsx";
 import { Page } from "@/components/Page/Page.tsx";
 import { ResponsivePagination } from "@/components/ResponsivePagination.tsx";
+import { scrollToShellAnchor } from "@/components/Shell/ShellViewportContext";
 import { useAliases } from "@/hooks/queries/useAliases.ts";
 import { useAliasVotes } from "@/hooks/queries/useAliasVotes.ts";
 import useGame from "@/hooks/useGame.ts";
@@ -60,10 +62,10 @@ const AliasVoteContent = () => {
 
   const handlePageChange = (newPage: number) => {
     setPage(newPage);
-    topRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    scrollToShellAnchor(topRef.current);
   };
 
-  const { aliases, pageCount, isLoading, invalidate } = useAliases(
+  const { aliases, pageCount, isLoading, error, invalidate } = useAliases(
     game,
     page,
     !onlyNotApproved,
@@ -71,7 +73,7 @@ const AliasVoteContent = () => {
     reverseSortDirection ? "asc" : "desc",
     songId,
   );
-  const { votes } = useAliasVotes(game);
+  const { votes, error: votesError, invalidate: reloadVotes } = useAliasVotes(game);
 
   // 渲染期把用户投票并入别名列表(单一一致快照)。不再用 effect 写回 query 缓存:
   // 缓存原地变更 + 结构共享会让更新不可见,且 vote 与 weight 来自两个端点容易错位。
@@ -226,6 +228,23 @@ const AliasVoteContent = () => {
     </Button>
   );
 
+  const loadError =
+    error && !aliases.length ? (
+      <QueryErrorState
+        key="aliases-error"
+        title="曲目别名加载失败"
+        description={error}
+        onRetry={invalidate}
+      />
+    ) : votesError && !votes.length && aliases.length > 0 ? (
+      <QueryErrorState
+        key="votes-error"
+        title="投票记录加载失败"
+        description={votesError}
+        onRetry={reloadVotes}
+      />
+    ) : null;
+
   return (
     <div ref={topRef} style={{ scrollMarginTop: 16 }}>
       <Flex gap="xs" align="center" wrap="nowrap">
@@ -245,60 +264,58 @@ const AliasVoteContent = () => {
       </Flex>
       <Space h="md" />
       <AnimatePresence mode="wait" initial={false}>
-        {match({ hasAliases: pageCount > 0, isLoading })
-          .with({ hasAliases: true }, () => (
-            <motion.div
-              key="list"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.2 }}
-            >
-              <Group justify="center">
-                <ResponsivePagination
-                  total={pageCount}
-                  value={page}
-                  onChange={handlePageChange}
-                  disabled={isLoading}
-                />
-                <AliasList aliases={aliasesWithVotes} onMutate={invalidate} />
-                <ResponsivePagination
-                  total={pageCount}
-                  value={page}
-                  onChange={handlePageChange}
-                  disabled={isLoading}
-                />
-              </Group>
-            </motion.div>
-          ))
-          .with({ hasAliases: false, isLoading: true }, () => (
-            <motion.div
-              key="loading"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.2 }}
-            >
-              <Group justify="center" mt="md" mb="md">
-                <Loader />
-              </Group>
-            </motion.div>
-          ))
-          .with({ hasAliases: false, isLoading: false }, () => (
-            <motion.div
-              key="empty"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.2 }}
-            >
-              <EmptyState
-                icon={<IconDatabaseOff size={64} stroke={1.5} />}
-                title="暂时没有可投票的曲目别名"
-              />
-            </motion.div>
-          ))
-          .exhaustive()}
+        {loadError ??
+          match({ hasAliases: pageCount > 0, isLoading })
+            .with({ hasAliases: true }, () => (
+              <motion.div
+                key="list"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.2 }}
+              >
+                <Group justify="center">
+                  <ResponsivePagination
+                    total={pageCount}
+                    value={page}
+                    onChange={handlePageChange}
+                    disabled={isLoading}
+                  />
+                  <AliasList aliases={aliasesWithVotes} onMutate={invalidate} />
+                  <ResponsivePagination
+                    total={pageCount}
+                    value={page}
+                    onChange={handlePageChange}
+                    disabled={isLoading}
+                  />
+                </Group>
+              </motion.div>
+            ))
+            .with({ hasAliases: false, isLoading: true }, () => (
+              <motion.div
+                key="loading"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.2 }}
+              >
+                <Group justify="center" mt="md" mb="md">
+                  <Loader />
+                </Group>
+              </motion.div>
+            ))
+            .with({ hasAliases: false, isLoading: false }, () => (
+              <motion.div
+                key="empty"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.2 }}
+              >
+                <EmptyState icon={IconGavel} title="暂时没有可投票的曲目别名" />
+              </motion.div>
+            ))
+            .exhaustive()}
       </AnimatePresence>
     </div>
   );

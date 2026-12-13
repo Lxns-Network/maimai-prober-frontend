@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from "react";
+import { useMemo } from "react";
 import {
   Avatar,
   Badge,
@@ -6,7 +6,6 @@ import {
   Button,
   Center,
   Collapse,
-  Flex,
   Group,
   Loader,
   SimpleGrid,
@@ -23,12 +22,13 @@ import {
   IconLock,
   IconPhotoOff,
 } from "@tabler/icons-react";
+import { EmptyState } from "@/components/EmptyState";
 import { Link } from "@/components/Link";
 import { ChartLevelBadge, ChartTypeBadge } from "@/components/ChartBadge";
 import { SongDisabledIndicator } from "@/components/SongDisabledIndicator.tsx";
 import { ASSET_URL } from "@/main";
 import { useHistoryState } from "@/hooks/useHistoryState";
-import { replacePageQuery } from "@/utils/pageQuery";
+import { songUrl } from "@/utils/gameQuery";
 import useSongListStore from "@/hooks/useSongListStore.ts";
 import type { Game } from "@/types/game";
 import type { ChunithmSongList } from "@/utils/api/song/chunithm.ts";
@@ -102,7 +102,7 @@ const EntryRow = ({
     charts.every(({ difficulty }) => "locked" in difficulty && difficulty.locked === true);
 
   return (
-    <Link to={`/songs?game=${game}&song_id=${song.id}`} className={classes.row}>
+    <Link to={songUrl(game, song.id)} className={classes.row}>
       <SongDisabledIndicator disabled={song.disabled} size="sm">
         <Avatar
           src={`${ASSET_URL}/${game}/jacket/${songList.getSongResourceId(song.id)}.png!webp`}
@@ -255,26 +255,10 @@ const DayItem = ({
   );
 };
 
-const EmptyHint = ({ text }: { text: string }) => (
-  <Flex gap="xs" align="center" direction="column" c="dimmed" mt="xl" mb="xl">
-    <IconCalendarOff size={64} stroke={1.5} />
-    <Text fz="sm">{text}</Text>
-  </Flex>
-);
-
 export const ReleaseTimeline = ({ game }: { game: Game }) => {
   const songList = useSongListStore((state) => state[game]);
   const now = useMemo(() => new Date(), []);
   const days = useMemo(() => buildReleaseTimeline(songList.songs, now), [songList, now]);
-
-  useEffect(
-    () =>
-      replacePageQuery((params) => {
-        if (params.has("game") && params.get("game") !== game) params.delete("song_id");
-        params.set("game", game);
-      }),
-    [game],
-  );
 
   if (songList.songs.length === 0) {
     return (
@@ -283,7 +267,7 @@ export const ReleaseTimeline = ({ game }: { game: Game }) => {
       </Center>
     );
   }
-  if (days.length === 0) return <EmptyHint text="暂无配信日期数据" />;
+  if (days.length === 0) return <EmptyState icon={IconCalendarOff} title="暂无配信日期数据" />;
 
   const released = days.filter((day) => !day.upcoming);
   const latestReleased = released[0]?.date;

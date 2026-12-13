@@ -1,3 +1,4 @@
+import { QueryErrorState } from "@/components/QueryErrorState";
 import { useState } from "react";
 import {
   Accordion,
@@ -15,6 +16,7 @@ import {
 } from "@mantine/core";
 import { useDisclosure } from "@mantine/hooks";
 import {
+  IconBellOff,
   IconCalendarDue,
   IconCalendarUp,
   IconEdit,
@@ -46,7 +48,7 @@ const audienceLabel: Record<string, string> = {
 const isExpired = (b: AdminBroadcast) => !!b.expire_time && new Date(b.expire_time) < new Date();
 
 export function AdminNotificationsSection() {
-  const { broadcasts, isLoading } = useAdminNotifications();
+  const { broadcasts, isLoading, error, refetch } = useAdminNotifications();
   const { mutate: remove } = useDeleteNotification();
   const [opened, { open, close }] = useDisclosure(false);
   const [editing, setEditing] = useState<AdminBroadcast | undefined>(undefined);
@@ -95,7 +97,13 @@ export function AdminNotificationsSection() {
         </Group>
       )}
 
-      {!isLoading && broadcasts.length === 0 && <EmptyState title="暂无通知" />}
+      {!isLoading &&
+        broadcasts.length === 0 &&
+        (error ? (
+          <QueryErrorState title="通知加载失败" description={error} onRetry={refetch} />
+        ) : (
+          <EmptyState icon={IconBellOff} title="暂无通知" />
+        ))}
 
       <Accordion variant="contained">
         {pageItems.map((b) => (

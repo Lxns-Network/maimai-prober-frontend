@@ -57,7 +57,6 @@ export function VirtualizedCombobox<T>({
   const [mounted, setMounted] = useState(false);
   const [selectedOptionIndex, setSelectedOptionIndex] = useState(-1);
   const [scrollParent, setScrollParent] = useState<HTMLDivElement | null>(null);
-  const [viewportHeight, setViewportHeight] = useState<number>();
 
   const virtualizer = useVirtualizer({
     count: options.length,
@@ -105,15 +104,6 @@ export function VirtualizedCombobox<T>({
     if (!opened) return;
     combobox.updateSelectedOptionIndex();
   }, [combobox, opened, options.length, search]);
-
-  useEffect(() => {
-    if (!isMobile || !opened || !window.visualViewport) return;
-    const viewport = window.visualViewport;
-    const update = () => setViewportHeight(viewport.height);
-    update();
-    viewport.addEventListener("resize", update);
-    return () => viewport.removeEventListener("resize", update);
-  }, [isMobile, opened]);
 
   // If the viewport crosses the breakpoint while the mobile modal is open (or
   // mid-exit), the mobile subtree unmounts without firing AnimatePresence's
@@ -224,7 +214,6 @@ export function VirtualizedCombobox<T>({
                 // Clip the morphing input so it can't extend the document and
                 // produce a horizontal scrollbar mid-animation.
                 overflow: "hidden",
-                ...(viewportHeight ? { height: viewportHeight, maxHeight: viewportHeight } : {}),
               },
               body: { position: "relative", height: "100%", overflow: "hidden" },
             }}

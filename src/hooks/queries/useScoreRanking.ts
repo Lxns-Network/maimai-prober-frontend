@@ -37,7 +37,7 @@ export const useScoreRanking = (
 
   const params = score ? buildScoreParams(game, score) : new URLSearchParams();
 
-  const { data, error, isLoading } = useQuery<RankingScoreProps[]>({
+  const { data, error, isLoading, refetch } = useQuery<RankingScoreProps[]>({
     queryKey: queryKeys.scores.ranking(game, params),
     enabled: !!score && !!player && !isLoggedOut,
   });
@@ -46,5 +46,6 @@ export const useScoreRanking = (
     rankingScores: data ?? emptyRankingScores,
     isLoading,
     error,
+    refetch,
   };
 };

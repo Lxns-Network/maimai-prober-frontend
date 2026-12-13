@@ -30,6 +30,8 @@ export const queryKeys = {
     user: (game: Game) => [`user/${game}/config`] as const,
   },
   collections: {
+    detail: (game: Game, type: string, id: number | null, isLoggedOut: boolean) =>
+      [isLoggedOut ? `${game}/${type}` : `user/${game}/player/${type}`, id] as const,
     list: (game: Game, collectionType: string, required: boolean) =>
       [`${game}/${collectionType}/list?required=${required}`] as const,
   },
@@ -63,6 +65,7 @@ export const queryKeys = {
       [`user/${game}/player/score/history?${params.toString()}`] as const,
   },
   song: {
+    collections: (game: Game, id: number | undefined) => [`${game}/song-collections`, id] as const,
     detail: (game: Game, id: number) => [`${game}/song/${id}?all=true`] as const,
     bests: (game: Game, songId: number) => [`user/${game}/player/bests?song_id=${songId}`] as const,
     popular: (game: Game, range: "week" | "month") =>

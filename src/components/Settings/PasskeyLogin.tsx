@@ -5,6 +5,7 @@ import { authenticatePasskey, getPasskeyLoginChallenge } from "@/utils/api/user"
 import { openAlertModal, openRetryModal } from "@/utils/modal";
 import { startAuthentication } from "@simplewebauthn/browser";
 import { navigate } from "vike/client/router";
+import { useQueryState } from "nuqs";
 import { usePageContext } from "vike-react/usePageContext";
 import * as Sentry from "@sentry/react";
 import { getSentryUser, resolvePostLoginTarget } from "@/utils/session";
@@ -12,6 +13,7 @@ import { getSentryUser, resolvePostLoginTarget } from "@/utils/session";
 export const PasskeyLogin = () => {
   const [loading, setLoading] = useState(false);
   const pageContext = usePageContext();
+  const [urlRedirect] = useQueryState("redirect");
 
   const handlePasskeyLogin = async () => {
     setLoading(true);
@@ -48,7 +50,7 @@ export const PasskeyLogin = () => {
       localStorage.setItem("token", authData.data.token);
       Sentry.setUser(getSentryUser());
 
-      const redirect = pageContext.urlParsed.search.redirect || pageContext.redirect;
+      const redirect = urlRedirect || pageContext.redirect;
       const target = await resolvePostLoginTarget(redirect);
       navigate(target, { pageContext: { redirect: undefined } });
     } catch (error) {

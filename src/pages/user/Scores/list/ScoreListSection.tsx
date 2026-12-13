@@ -11,6 +11,8 @@ import classes from "./ScoreListSection.module.css";
 import { AnimatePresence, motion } from "motion/react";
 import { match } from "ts-pattern";
 import { EmptyState } from "@/components/EmptyState.tsx";
+import { QueryErrorState } from "@/components/QueryErrorState";
+import { isMissingScore } from "@/utils/errors";
 import { AdvancedFilter } from "@/components/Scores/AdvancedFilter.tsx";
 import {
   ScoreFilterButton,
@@ -23,18 +25,16 @@ import { ScoreList } from "@/components/Scores/ScoreList.tsx";
 import { MaimaiStatisticsSection } from "@/components/Scores/maimai/StatisticsSection.tsx";
 import { ChunithmStatisticsSection } from "@/components/Scores/chunithm/StatisticsSection.tsx";
 import { ChunithmScoreProps, MaimaiScoreProps } from "@/types/score";
-import useGame from "@/hooks/useGame.ts";
 import useCreateScoreStore from "@/hooks/useCreateScoreStore.ts";
 import { usePlayer } from "@/hooks/queries/usePlayer.ts";
-import { ScoreFilters, useScoreFilters } from "@/hooks/useScoreFilters.ts";
+import type { useScoreListQuery } from "@/hooks/useScoreListQuery";
 import { ResponsivePagination } from "@/components/ResponsivePagination.tsx";
+import { scrollToShellAnchor } from "@/components/Shell/ShellViewportContext";
 import {
   countActiveFilters,
   scoreRatingRanges,
   useFilteredScores,
 } from "@/hooks/useFilteredScores.ts";
-import type { Game } from "@/types/game";
-import { replacePageQuery } from "@/utils/pageQuery";
 
 const sortKeys = {
   maimai: [
@@ -60,192 +60,33 @@ const PAGE_SIZE = 20;
 // 桌面端筛选面板从该断点起常驻侧栏，以下则使用抽屉
 const FILTER_PANEL_BREAKPOINT = "lg";
 
-type ScoreListUrlState = {
-  page: number;
-  search: string;
-  sortBy: string | null;
-  reverseSortDirection: boolean;
-  filters: Partial<ScoreFilters>;
-};
-
-const scoreListSearchParams = [
-  "page",
-  "search",
-  "sort",
-  "order",
-  "difficulty",
-  "type",
-  "genre",
-  "version",
-  "rating",
-  "full_combo",
-  "full_sync",
-  "deluxe_star",
-  "unplayed",
-  "upload_from",
-  "upload_to",
-];
-
-function parseListParam(value: string | null) {
-  return value ? value.split(",").filter(Boolean) : [];
-}
-
-function parseNumberListParam(value: string | null) {
-  return parseListParam(value)
-    .map(Number)
-    .filter((item) => Number.isFinite(item));
-}
-
-function parseRatingParam(value: string | null, ratingRange: [number, number]) {
-  const [min, max] = parseNumberListParam(value);
-  if (min === undefined || max === undefined || min > max) return ratingRange;
-  const bounded = [Math.max(ratingRange[0], min), Math.min(ratingRange[1], max)] as [
-    number,
-    number,
-  ];
-  return bounded[0] <= bounded[1] ? bounded : ratingRange;
-}
-
-function readScoreListUrlState(
-  game: Game,
-  ratingRange: [number, number],
-  params: URLSearchParams,
-): ScoreListUrlState {
-  const page = Number(params.get("page"));
-  const sort = params.get("sort");
-  const sortBy = sortKeys[game].some((item) => item.key === sort) ? sort : null;
-  const rating = parseRatingParam(params.get("rating"), ratingRange);
-  const isMaimai = game === "maimai";
-
-  return {
-    page: Number.isInteger(page) && page > 0 ? page : 1,
-    search: params.get("search") ?? "",
-    sortBy,
-    reverseSortDirection: sortBy ? params.get("order") === "asc" : false,
-    filters: {
-      difficulty: parseListParam(params.get("difficulty")),
-      type: isMaimai ? parseListParam(params.get("type")) : [],
-      genre: parseListParam(params.get("genre")),
-      version: parseNumberListParam(params.get("version")),
-      rating,
-      endRating: rating,
-      fullCombo: parseListParam(params.get("full_combo")),
-      fullSync: parseListParam(params.get("full_sync")),
-      deluxeStar: isMaimai ? parseNumberListParam(params.get("deluxe_star")) : [],
-      showUnplayed: params.get("unplayed") === "1",
-      uploadTime: [params.get("upload_from"), params.get("upload_to")],
-    },
-  };
-}
-
-function writeListParam(params: URLSearchParams, key: string, values: string[] | number[]) {
-  if (values.length > 0) {
-    params.set(key, values.join(","));
-  }
-}
-
-function writeScoreListUrlState(params: URLSearchParams, state: ScoreListUrlState, game: Game) {
+export const ScoreListSection = ({ list }: { list: ReturnType<typeof useScoreListQuery> }) => {
+  const { game, query, setQuery, filters, committedFilters, setFilter, resetFilters } = list;
   const ratingRange = scoreRatingRanges[game];
-  if (params.has("game")) params.set("game", game);
-  scoreListSearchParams.forEach((param) => params.delete(param));
+  const { search, page: requestedPage } = query;
+  const sortBy = sortKeys[game].some((item) => item.key === query.sort) ? query.sort : null;
+  const reverseSortDirection = sortBy !== null && query.order === "asc";
 
-  if (state.page > 1) {
-    params.set("page", String(state.page));
-  }
-
-  const search = state.search.trim();
-  if (search) {
-    params.set("search", search);
-  }
-
-  if (state.sortBy) {
-    params.set("sort", state.sortBy);
-    params.set("order", state.reverseSortDirection ? "asc" : "desc");
-  }
-
-  const { filters } = state;
-  writeListParam(params, "difficulty", filters.difficulty ?? []);
-  writeListParam(params, "type", filters.type ?? []);
-  writeListParam(params, "genre", filters.genre ?? []);
-  writeListParam(params, "version", filters.version ?? []);
-  writeListParam(params, "full_combo", filters.fullCombo ?? []);
-  writeListParam(params, "full_sync", filters.fullSync ?? []);
-  writeListParam(params, "deluxe_star", filters.deluxeStar ?? []);
-
-  const rating = filters.endRating ?? ratingRange;
-  if (rating[0] !== ratingRange[0] || rating[1] !== ratingRange[1]) {
-    params.set("rating", rating.join(","));
-  }
-
-  if (filters.showUnplayed) {
-    params.set("unplayed", "1");
-  }
-
-  if (filters.uploadTime?.[0]) {
-    params.set("upload_from", filters.uploadTime[0]);
-  }
-  if (filters.uploadTime?.[1]) {
-    params.set("upload_to", filters.uploadTime[1]);
-  }
-}
-
-export const ScoreListSection = () => {
-  const [game] = useGame({ getInitialValueInEffect: false });
-  const ratingRange = scoreRatingRanges[game];
-  const [initialUrlState] = useState(() =>
-    readScoreListUrlState(game, ratingRange, new URLSearchParams(window.location.search)),
-  );
-
-  const { player } = usePlayer(game);
-  const { scores, isLoading, invalidate } = useScores(game);
+  const {
+    player,
+    error: playerError,
+    isLoading: playerLoading,
+    invalidate: reloadPlayer,
+  } = usePlayer(game);
+  const { scores, isLoading: scoresLoading, error, invalidate } = useScores(game);
+  const isLoading = playerLoading || scoresLoading;
   const [filteredSongs, setFilteredSongs] = useState<
     (MaimaiSongProps | ChunithmSongProps)[] | null
   >(null);
-  const [search, setSearch] = useState(initialUrlState.search);
-
-  const [sortBy, setSortBy] = useState<string | null>(initialUrlState.sortBy);
-  const [reverseSortDirection, setReverseSortDirection] = useState(
-    initialUrlState.reverseSortDirection,
-  );
-
-  const [page, setPage] = useState(initialUrlState.page);
   const [filterOpened, { open: openFilter, close: closeFilter }] = useDisclosure(false);
-
-  const defaultFilters = useMemo(
-    () => ({
-      rating: ratingRange,
-      endRating: ratingRange,
-    }),
-    [ratingRange],
-  );
-  const { filters, setFilter, resetFilters, isDefault } = useScoreFilters(
-    defaultFilters,
-    initialUrlState.filters,
-  );
-  const filteredScores = useFilteredScores(scores, filters, isDefault);
-  const activeFilterCount = useMemo(
-    () => countActiveFilters(filters, ratingRange),
-    [filters, ratingRange],
-  );
+  const activeFilterCount = countActiveFilters(committedFilters, ratingRange);
+  const filteredScores = useFilteredScores(scores, committedFilters, activeFilterCount === 0);
 
   const { openModal: openCreateScoreModal } = useCreateScoreStore();
   const songList = useSongListStore((state) => state[game]);
   const small = useMediaQuery("(max-width: 30rem)");
 
   const topRef = useRef<HTMLDivElement>(null);
-  const previousGameRef = useRef(game);
-
-  useEffect(() => {
-    if (previousGameRef.current === game) return;
-    previousGameRef.current = game;
-
-    setSearch("");
-    setFilteredSongs(null);
-    setSortBy(null);
-    setReverseSortDirection(false);
-    setPage(1);
-    resetFilters();
-  }, [game, resetFilters]);
 
   const searchedScores = useMemo(() => {
     if (!filteredScores || isLoading) return [];
@@ -305,49 +146,23 @@ export const ScoreListSection = () => {
   }, [searchedScores, reverseSortDirection, sortBy, songList]);
 
   const totalPages = Math.ceil(sortedScores.length / PAGE_SIZE);
-  // Clamp during render rather than in an effect: when the list shrinks below the
-  // current page, React re-renders synchronously without an extra commit cycle.
-  if (totalPages > 0 && page > totalPages) {
-    setPage(totalPages);
-  }
+  const page = totalPages ? Math.min(requestedPage, totalPages) : requestedPage;
+  useEffect(() => {
+    if (page !== requestedPage) void setQuery({ page });
+  }, [page, requestedPage, setQuery]);
   const displayScores = sortedScores.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 
-  useEffect(
-    () =>
-      replacePageQuery((params) =>
-        writeScoreListUrlState(
-          params,
-          { page, search, sortBy, reverseSortDirection, filters },
-          game,
-        ),
-      ),
-    [filters, game, page, reverseSortDirection, search, sortBy],
-  );
-
-  const setScoreFilter = <K extends keyof ScoreFilters>(key: K, value: ScoreFilters[K]) => {
-    setFilter(key, value);
-    setPage(1);
-  };
-
-  const resetScoreFilters = () => {
-    resetFilters();
-    setPage(1);
-  };
-
   const handleSearchChange = (value: string) => {
-    setSearch(value);
-    setPage(1);
+    void setQuery({ search: value, page: null });
   };
 
   const handleSortChange = (key: string | null, reverse: boolean) => {
-    setSortBy(key);
-    setReverseSortDirection(reverse);
-    setPage(1);
+    void setQuery({ sort: key, order: key ? (reverse ? "asc" : "desc") : null, page: null });
   };
 
   const handlePageChange = (newPage: number) => {
-    setPage(newPage);
-    topRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    void setQuery({ page: newPage });
+    scrollToShellAnchor(topRef.current);
   };
 
   const handleCreateScore = () => {
@@ -358,6 +173,23 @@ export const ScoreListSection = () => {
       },
     });
   };
+
+  const loadError =
+    playerError && !player ? (
+      <QueryErrorState
+        key="player-error"
+        title="玩家信息加载失败"
+        description={playerError}
+        onRetry={reloadPlayer}
+      />
+    ) : error && !scores.length && !isMissingScore(error) ? (
+      <QueryErrorState
+        key="scores-error"
+        title="成绩加载失败"
+        description={error}
+        onRetry={invalidate}
+      />
+    ) : null;
 
   const createButton = small ? (
     <ActionIcon
@@ -402,78 +234,76 @@ export const ScoreListSection = () => {
       <Flex gap="md" align="flex-start">
         <Box flex={1} miw={0}>
           <AnimatePresence mode="wait" initial={false}>
-            {match({ hasResults: totalPages > 0, isLoading })
-              .with({ hasResults: true }, () => (
-                <motion.div
-                  key="list"
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  exit={{ opacity: 0 }}
-                  transition={{ duration: 0.2 }}
-                >
-                  {totalPages > 1 && (
-                    <Group justify="center" mb="md">
-                      <ResponsivePagination
-                        total={totalPages}
-                        value={page}
-                        onChange={handlePageChange}
-                        disabled={isLoading}
-                      />
-                    </Group>
-                  )}
-                  <ScoreList
-                    scores={displayScores}
-                    cols={{ base: 1, "400px": 2 }}
-                    onScoreChange={(score) => {
-                      score && invalidate();
-                    }}
-                  />
-                  {totalPages > 1 && (
-                    <Group justify="center" mt="md">
-                      <ResponsivePagination
-                        total={totalPages}
-                        value={page}
-                        onChange={handlePageChange}
-                        disabled={isLoading}
-                      />
-                    </Group>
-                  )}
-                </motion.div>
-              ))
-              .with({ hasResults: false, isLoading: true }, () => (
-                <motion.div
-                  key="loading"
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  exit={{ opacity: 0 }}
-                  transition={{ duration: 0.2 }}
-                >
-                  <Group justify="center" mt="md" mb="md">
-                    <Loader />
-                  </Group>
-                </motion.div>
-              ))
-              .with({ hasResults: false, isLoading: false }, () => (
-                <motion.div
-                  key="empty"
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  exit={{ opacity: 0 }}
-                  transition={{ duration: 0.2 }}
-                >
-                  <EmptyState
-                    icon={<IconDatabaseOff size={64} stroke={1.5} />}
-                    title="没有获取或筛选到任何成绩"
+            {loadError ??
+              match({ hasResults: totalPages > 0, isLoading })
+                .with({ hasResults: true }, () => (
+                  <motion.div
+                    key="list"
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0 }}
+                    transition={{ duration: 0.2 }}
                   >
-                    {activeFilterCount > 0 && (
-                      <Button mt="xs" variant="light" size="xs" onClick={resetScoreFilters}>
-                        重置筛选条件
-                      </Button>
+                    {totalPages > 1 && (
+                      <Group justify="center" mb="md">
+                        <ResponsivePagination
+                          total={totalPages}
+                          value={page}
+                          onChange={handlePageChange}
+                          disabled={isLoading}
+                        />
+                      </Group>
                     )}
-                  </EmptyState>
-                </motion.div>
-              ))
-              .exhaustive()}
+                    <ScoreList
+                      scores={displayScores}
+                      cols={{ base: 1, "400px": 2 }}
+                      onScoreChange={(score) => {
+                        score && invalidate();
+                      }}
+                    />
+                    {totalPages > 1 && (
+                      <Group justify="center" mt="md">
+                        <ResponsivePagination
+                          total={totalPages}
+                          value={page}
+                          onChange={handlePageChange}
+                          disabled={isLoading}
+                        />
+                      </Group>
+                    )}
+                  </motion.div>
+                ))
+                .with({ hasResults: false, isLoading: true }, () => (
+                  <motion.div
+                    key="loading"
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0 }}
+                    transition={{ duration: 0.2 }}
+                  >
+                    <Group justify="center" mt="md" mb="md">
+                      <Loader />
+                    </Group>
+                  </motion.div>
+                ))
+                .with({ hasResults: false, isLoading: false }, () => (
+                  <motion.div
+                    key="empty"
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0 }}
+                    transition={{ duration: 0.2 }}
+                  >
+                    <EmptyState icon={IconDatabaseOff} title="没有获取或筛选到任何成绩">
+                      {activeFilterCount > 0 && (
+                        <Button mt="xs" variant="light" size="xs" onClick={resetFilters}>
+                          重置筛选条件
+                        </Button>
+                      )}
+                    </EmptyState>
+                  </motion.div>
+                ))
+                .exhaustive()}
           </AnimatePresence>
         </Box>
         <Card
@@ -486,26 +316,18 @@ export const ScoreListSection = () => {
           <Group justify="space-between" mb="md">
             <ScoreFilterTitle count={activeFilterCount} />
           </Group>
-          <AdvancedFilter
-            filters={filters}
-            setFilter={setScoreFilter}
-            resetFilters={resetScoreFilters}
-          />
+          <AdvancedFilter filters={filters} setFilter={setFilter} resetFilters={resetFilters} />
         </Card>
       </Flex>
       <Space h="md" />
-      {game === "maimai" && (
+      {!loadError && game === "maimai" && (
         <MaimaiStatisticsSection scores={searchedScores as MaimaiScoreProps[]} />
       )}
-      {game === "chunithm" && (
+      {!loadError && game === "chunithm" && (
         <ChunithmStatisticsSection scores={searchedScores as ChunithmScoreProps[]} />
       )}
       <ScoreFilterDrawer opened={filterOpened} onClose={closeFilter} count={activeFilterCount}>
-        <AdvancedFilter
-          filters={filters}
-          setFilter={setScoreFilter}
-          resetFilters={resetScoreFilters}
-        />
+        <AdvancedFilter filters={filters} setFilter={setFilter} resetFilters={resetFilters} />
       </ScoreFilterDrawer>
     </div>
   );

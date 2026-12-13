@@ -4,7 +4,7 @@ import { Game } from "@/types/game";
 import { queryKeys } from "./queryKeys.ts";
 
 export const useBests = (game: Game) => {
-  const { data, error, isLoading } = useQuery<MaimaiBestsProps | ChunithmBestsProps>({
+  const { data, error, isLoading, refetch } = useQuery<MaimaiBestsProps | ChunithmBestsProps>({
     queryKey: queryKeys.player.bests(game),
   });
 
@@ -12,5 +12,6 @@ export const useBests = (game: Game) => {
     bests: data,
     isLoading,
     error,
+    refetch,
   };
 };

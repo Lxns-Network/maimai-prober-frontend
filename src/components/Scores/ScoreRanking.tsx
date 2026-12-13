@@ -1,8 +1,10 @@
 import { Game } from "@/types/game";
 import { ChunithmScoreProps, MaimaiScoreProps } from "@/types/score";
 import { Center, Divider, Loader, Stack, Text } from "@mantine/core";
-import { IconDatabaseOff } from "@tabler/icons-react";
+import { IconCloudUpload, IconDatabaseOff, IconDoorEnter } from "@tabler/icons-react";
 import { EmptyState } from "@/components/EmptyState.tsx";
+import { QueryErrorState } from "@/components/QueryErrorState";
+import { isMissingScore } from "@/utils/errors";
 import { usePlayer } from "@/hooks/queries/usePlayer.ts";
 import { useScoreRanking } from "@/hooks/queries/useScoreRanking.ts";
 import { RankingRow } from "./RankingRow.tsx";
@@ -15,20 +17,31 @@ export const ScoreRanking = ({
   score: MaimaiScoreProps | ChunithmScoreProps | null;
 }) => {
   const isLoggedOut = !localStorage.getItem("token");
-  const { player } = usePlayer(game);
-  const { rankingScores, isLoading } = useScoreRanking(game, score);
+  const {
+    player,
+    isLoading: playerLoading,
+    error: playerError,
+    invalidate: reloadPlayer,
+  } = usePlayer(game);
+  const { rankingScores, isLoading, error, refetch } = useScoreRanking(game, score);
 
-  if (isLoggedOut || !player) {
+  if (!isLoggedOut && playerError && !player) {
+    return (
+      <QueryErrorState title="玩家信息加载失败" description={playerError} onRetry={reloadPlayer} />
+    );
+  }
+
+  if (isLoggedOut || (!player && !playerLoading)) {
     return (
       <EmptyState
-        icon={<IconDatabaseOff size={64} stroke={1.5} />}
+        icon={isLoggedOut ? IconDoorEnter : IconCloudUpload}
         title={isLoggedOut ? "请登录后查看排行" : "请同步游戏数据后查看排行"}
         py={0}
       />
     );
   }
 
-  if (!score || isLoading) {
+  if (!score || playerLoading || isLoading) {
     return (
       <Center>
         <Loader />
@@ -36,10 +49,12 @@ export const ScoreRanking = ({
     );
   }
 
-  if (!rankingScores || rankingScores.length === 0) {
-    return (
-      <EmptyState icon={<IconDatabaseOff size={64} stroke={1.5} />} title="暂无排行数据" py={0} />
-    );
+  if (error && !rankingScores.length && !isMissingScore(error)) {
+    return <QueryErrorState title="排行加载失败" description={error} onRetry={refetch} />;
+  }
+
+  if (rankingScores.length === 0) {
+    return <EmptyState icon={IconDatabaseOff} title="暂无排行数据" py={0} />;
   }
 
   return (

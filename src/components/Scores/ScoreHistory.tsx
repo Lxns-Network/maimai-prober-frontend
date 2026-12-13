@@ -4,8 +4,10 @@ import { ChunithmScoreHistory } from "./chunithm/ScoreHistory.tsx";
 import { ChunithmScoreProps, MaimaiScoreProps } from "@/types/score";
 import { Game } from "@/types/game";
 import { Center, Loader } from "@mantine/core";
-import { IconDatabaseOff } from "@tabler/icons-react";
+import { IconDoorEnter } from "@tabler/icons-react";
 import { EmptyState } from "@/components/EmptyState.tsx";
+import { QueryErrorState } from "@/components/QueryErrorState";
+import { isMissingScore } from "@/utils/errors";
 import { useScoreHistory } from "@/hooks/queries/useScoreHistory.ts";
 
 export const ScoreHistory = ({
@@ -20,16 +22,10 @@ export const ScoreHistory = ({
   isBuddy: boolean;
 }) => {
   const isLoggedOut = !localStorage.getItem("token");
-  const { historyScores, isLoading } = useScoreHistory(game, score);
+  const { historyScores, isLoading, error, refetch } = useScoreHistory(game, score);
 
   if (isLoggedOut) {
-    return (
-      <EmptyState
-        icon={<IconDatabaseOff size={64} stroke={1.5} />}
-        title="请登录后查看历史记录"
-        py={0}
-      />
-    );
+    return <EmptyState icon={IconDoorEnter} title="请登录后查看历史记录" py={0} />;
   }
 
   if (!score || isLoading) {
@@ -38,6 +34,10 @@ export const ScoreHistory = ({
         <Loader />
       </Center>
     );
+  }
+
+  if (error && !historyScores.length && !isMissingScore(error)) {
+    return <QueryErrorState title="历史记录加载失败" description={error} onRetry={refetch} />;
   }
 
   return (

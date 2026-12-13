@@ -24,6 +24,7 @@ import {
   IconShare,
 } from "@tabler/icons-react";
 import type { useChartPreview } from "../hooks/useChartPreview";
+import { serializeChartPosition } from "../../utils/chartQuery";
 import type { PlaybackControlsProps } from "../../types";
 import { downloadBlob, getChartIdForFilename } from "../../utils/fileDownload";
 import { formatChartTimeForFilename, formatDuration } from "../../utils/format";
@@ -212,10 +213,11 @@ export function PlaybackActions({
           disabled={disabled}
           onClick={() =>
             void run(async () => {
-              const url = new URL(window.location.href);
-              url.searchParams.set("t", preview.live.time.getSnapshot().toFixed(3));
-              url.searchParams.delete("beat");
-              await navigator.clipboard.writeText(url.href);
+              const url = serializeChartPosition(window.location.href, {
+                t: preview.live.time.getSnapshot().toFixed(3),
+                beat: null,
+              });
+              await navigator.clipboard.writeText(url);
               notifications.show({
                 title: "已复制",
                 message: "当前时间点链接已复制到剪贴板",

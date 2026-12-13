@@ -152,7 +152,7 @@ export const UploadTimeline = ({ game, userId }: { game: Game; userId: number })
     );
   }
   if (days.length === 0) {
-    return <EmptyState icon={<IconDatabaseOff size={64} stroke={1.5} />} title="暂无上传记录" />;
+    return <EmptyState icon={IconDatabaseOff} title="暂无上传记录" />;
   }
 
   const visibleDays = days.slice(0, dayLimit);

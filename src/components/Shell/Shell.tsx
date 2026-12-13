@@ -1,9 +1,9 @@
-import { Overlay, ScrollArea, Transition } from "@mantine/core";
+import { Overlay, ScrollArea, Transition, useMantineTheme } from "@mantine/core";
+import { useDisclosure, useMediaQuery } from "@mantine/hooks";
 import Navbar from "./Navbar/Navbar.tsx";
 import Header from "./Header/Header.tsx";
 import classes from "./Shell.module.css";
 import React, { useEffect, useRef, useState } from "react";
-import { useScroll, useWindowSize } from "react-use";
 import { CreateScoreModalProvider } from "../ModalProvider/CreateScoreModalProvider.tsx";
 import { OverlayNavigationProvider } from "../ModalProvider/OverlayNavigationProvider";
 import { CreateAliasModalProvider } from "../ModalProvider/CreateAliasModalProvider.tsx";
@@ -22,30 +22,39 @@ const popCenter = {
 };
 
 interface ShellProps {
-  navbarOpened: boolean;
-  onNavbarToggle(): void;
   viewportRef: ShellViewportRef;
   children: React.ReactNode;
 }
 
-export default function Shell({ navbarOpened, onNavbarToggle, viewportRef, children }: ShellProps) {
-  const { width } = useWindowSize();
-
-  const [scrollDirection, setScrollDirection] = useState<"up" | "down" | null>(null);
-  const lastScrollTop = useRef(0);
-  const scrollState = useScroll(viewportRef as React.RefObject<HTMLElement>);
+export default function Shell({ viewportRef, children }: ShellProps) {
+  const { breakpoints } = useMantineTheme();
+  const desktop = useMediaQuery(`(min-width: ${breakpoints.md})`, true);
+  const [navbarOpened, { toggle: toggleNavbar, close: closeNavbar }] = useDisclosure();
 
   useEffect(() => {
-    const currentScrollTop = scrollState.y;
+    if (desktop) closeNavbar();
+  }, [desktop, closeNavbar]);
 
-    if (Math.abs(lastScrollTop.current - currentScrollTop) > 50) {
-      setScrollDirection(currentScrollTop > lastScrollTop.current ? "down" : "up");
-      lastScrollTop.current = currentScrollTop;
+  const [chromeVisible, setChromeVisible] = useState(true);
+  const lastScrollTop = useRef(0);
+
+  const handleScroll = ({ currentTarget }: React.UIEvent<HTMLDivElement>) => {
+    const { scrollTop, dataset } = currentTarget;
+    if (scrollTop <= 0) {
+      setChromeVisible(true);
+    } else if (dataset.scrollingToAnchor === undefined) {
+      if (Math.abs(lastScrollTop.current - scrollTop) <= 50) return;
+      setChromeVisible(scrollTop < lastScrollTop.current);
     }
-  }, [scrollState.y]);
+    lastScrollTop.current = scrollTop;
+  };
 
-  const chromeVisible = !scrollDirection || scrollDirection === "up";
-  const mobileNavbarOpened = navbarOpened && width <= NAVBAR_BREAKPOINT;
+  const resumeScrollDirection = ({ currentTarget }: React.SyntheticEvent<HTMLDivElement>) => {
+    delete currentTarget.dataset.scrollingToAnchor;
+  };
+
+  const mobileNavbarOpened = !desktop && navbarOpened;
+  const gameTabsVisible = chromeVisible || mobileNavbarOpened;
   const isHome = usePageContext().urlPathname === "/";
 
   return (
@@ -58,19 +67,23 @@ export default function Shell({ navbarOpened, onNavbarToggle, viewportRef, child
           } as React.CSSProperties
         }
       >
-        <Transition
-          mounted={navbarOpened}
-          transition="slide-right"
-          duration={300}
-          timingFunction="ease"
-        >
-          {(styles) => <Navbar style={styles} onClose={onNavbarToggle} />}
-        </Transition>
+        {desktop ? (
+          <Navbar visibleFrom="md" onClose={closeNavbar} />
+        ) : (
+          <Transition
+            mounted={navbarOpened}
+            transition="slide-right"
+            duration={300}
+            timingFunction="ease"
+          >
+            {(styles) => <Navbar style={styles} onClose={closeNavbar} />}
+          </Transition>
+        )}
 
         <Header
-          navbarOpened={navbarOpened}
-          onNavbarToggle={onNavbarToggle}
-          gameTabsVisible={chromeVisible || mobileNavbarOpened}
+          navbarOpened={mobileNavbarOpened}
+          onNavbarToggle={toggleNavbar}
+          gameTabsVisible={gameTabsVisible}
         />
 
         <ScrollArea
@@ -78,7 +91,15 @@ export default function Shell({ navbarOpened, onNavbarToggle, viewportRef, child
           classNames={{ viewport: classes.viewport }}
           type="scroll"
           viewportRef={viewportRef}
-          viewportProps={{ id: "shell-viewport" }}
+          mod={{ "game-tabs-visible": gameTabsVisible }}
+          viewportProps={{
+            id: "shell-viewport",
+            onScroll: handleScroll,
+            onScrollEnd: resumeScrollDirection,
+            onPointerDown: resumeScrollDirection,
+            onWheel: resumeScrollDirection,
+            onKeyDown: resumeScrollDirection,
+          }}
         >
           <Transition
             mounted={mobileNavbarOpened}
@@ -86,9 +107,7 @@ export default function Shell({ navbarOpened, onNavbarToggle, viewportRef, child
             duration={300}
             timingFunction="ease"
           >
-            {(styles) => (
-              <Overlay color="#000" style={styles} onClick={onNavbarToggle} zIndex={100} />
-            )}
+            {(styles) => <Overlay color="#000" style={styles} onClick={closeNavbar} zIndex={100} />}
           </Transition>
           {children}
         </ScrollArea>

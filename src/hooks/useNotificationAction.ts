@@ -1,4 +1,5 @@
 import { navigate } from "vike/client/router";
+import { songUrl } from "@/utils/gameQuery";
 import useGame from "@/hooks/useGame.ts";
 import { openScoreModal } from "@/components/Scores/openScoreModal";
 import { fetchAPI } from "@/utils/api/api.ts";
@@ -23,7 +24,7 @@ export function useNotificationAction() {
 
     if (action.type === "song") {
       setGame(action.game);
-      navigate(`/songs?game=${action.game}&song_id=${action.song_id}`);
+      navigate(songUrl(action.game, action.song_id));
       return;
     }
 

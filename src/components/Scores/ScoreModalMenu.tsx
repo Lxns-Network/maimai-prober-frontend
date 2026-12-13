@@ -25,6 +25,7 @@ import { queryKeys } from "@/hooks/queries/queryKeys.ts";
 import { MaimaiDifficultyProps } from "@/utils/api/song/maimai";
 import { ChunithmDifficultyProps } from "@/utils/api/song/chunithm";
 import type { OverlayLinkProps } from "@/hooks/useResumableOverlay";
+import { chartUrl, songUrl } from "@/utils/gameQuery";
 
 interface ScoreModalActionMenuProps {
   game: Game;
@@ -91,14 +92,11 @@ export const ScoreModalMenu = ({
     );
   };
 
-  const chartLink = (chartId: number, difficulty: number) => {
-    const params = new URLSearchParams({
-      game,
-      chart_id: String(chartId),
-      difficulty: String(difficulty),
-    });
-    return { component: "a" as const, href: `/chart?${params}`, ...linkProps };
-  };
+  const chartLink = (chartId: number, difficulty: number) => ({
+    component: "a" as const,
+    href: chartUrl(game, chartId, difficulty),
+    ...linkProps,
+  });
 
   useEffect(() => {
     if (!score) return;
@@ -177,7 +175,7 @@ export const ScoreModalMenu = ({
           <Menu.Item
             leftSection={<IconMusic size={20} stroke={1.5} />}
             component="a"
-            href={`/songs?game=${game}&song_id=${score.id}`}
+            href={songUrl(game, score.id)}
             {...linkProps}
           >
             查看曲目详情

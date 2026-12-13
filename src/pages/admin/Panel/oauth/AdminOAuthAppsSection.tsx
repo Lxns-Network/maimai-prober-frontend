@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { QueryErrorState } from "@/components/QueryErrorState";
+import { useMemo, useRef, useState } from "react";
 import {
   Anchor,
   Avatar,
@@ -12,11 +13,12 @@ import {
   Text,
   TextInput,
 } from "@mantine/core";
-import { IconSearch, IconTool, IconWorld } from "@tabler/icons-react";
+import { IconAppsOff, IconSearch, IconSearchOff, IconTool, IconWorld } from "@tabler/icons-react";
 import { motion } from "motion/react";
 import { AnimatedStack } from "@/components/AnimatedGrid.tsx";
 import { EmptyState } from "@/components/EmptyState.tsx";
 import { ResponsivePagination } from "@/components/ResponsivePagination.tsx";
+import { scrollToShellAnchor } from "@/components/Shell/ShellViewportContext";
 import { OAuthAppName } from "@/components/OAuthAppName.tsx";
 import { useAdminOAuthApps } from "@/hooks/queries/useAdminOAuthApps.ts";
 import { useVerifyOAuthApp } from "@/hooks/mutations/useDeveloperMutations.ts";
@@ -84,7 +86,7 @@ export const AdminOAuthAppsSection = () => {
 
   const handlePageChange = (newPage: number) => {
     setPage(newPage);
-    topRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    scrollToShellAnchor(topRef.current);
   };
 
   const toggleVerified = (app: OAuthAppProps) => {
@@ -109,9 +111,9 @@ export const AdminOAuthAppsSection = () => {
     );
   };
 
-  useEffect(() => {
-    if (error) openRetryModal("OAuth 应用列表获取失败", `${error}`, () => refetch());
-  }, [error, refetch]);
+  if (error && apps.length === 0) {
+    return <QueryErrorState title="OAuth 应用加载失败" description={error} onRetry={refetch} />;
+  }
 
   const pagination = totalPages > 1 && (
     <motion.div
@@ -142,9 +144,11 @@ export const AdminOAuthAppsSection = () => {
             <Loader />
           </Group>
         )}
-        {!isLoading && apps.length === 0 && <EmptyState title="暂无 OAuth 应用" />}
+        {!isLoading && apps.length === 0 && (
+          <EmptyState icon={IconAppsOff} title="暂无 OAuth 应用" />
+        )}
         {!isLoading && apps.length > 0 && filteredApps.length === 0 && (
-          <EmptyState title="没有匹配的 OAuth 应用" />
+          <EmptyState icon={IconSearchOff} title="没有匹配的 OAuth 应用" />
         )}
         <AnimatedStack
           items={displayApps}

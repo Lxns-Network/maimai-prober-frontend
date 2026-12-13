@@ -32,7 +32,7 @@ export const useScoreHistory = (
 
   const params = score ? buildScoreParams(game, score) : new URLSearchParams();
 
-  const { data, error, isLoading } = useQuery<(MaimaiScoreProps | ChunithmScoreProps)[]>({
+  const { data, error, isLoading, refetch } = useQuery<(MaimaiScoreProps | ChunithmScoreProps)[]>({
     queryKey: queryKeys.scores.history(game, params),
     enabled: !!score && !isLoggedOut && !isNegative,
     select: sortByTime,
@@ -42,5 +42,6 @@ export const useScoreHistory = (
     historyScores: data ?? emptyHistoryScores,
     isLoading,
     error,
+    refetch,
   };
 };

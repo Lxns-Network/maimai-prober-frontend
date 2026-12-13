@@ -1,4 +1,5 @@
 import { fetchAPI } from "@/utils/api/api.ts";
+import { parseJSONResponse } from "@/utils/api/response";
 import { Game } from "@/types/game";
 import { MaimaiSongProps } from "@/utils/api/song/maimai.ts";
 import { ChunithmSongProps } from "@/utils/api/song/chunithm.ts";
@@ -28,5 +29,5 @@ export async function getSongCollections(
     method: "GET",
   });
   if (res.status === 404) return null;
-  return await res.json();
+  return parseJSONResponse<SongCollectionItemProps[]>(res);
 }

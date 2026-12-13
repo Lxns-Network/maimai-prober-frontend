@@ -84,7 +84,12 @@ import { clamp } from "../../utils/math";
 import { beatsToMs, msToBeats } from "../../utils/timeConversion";
 import { openConfirmModal } from "@/utils/modal";
 import classes from "./Controls.module.css";
-import { usePageContext } from "vike-react/usePageContext";
+import { useQueryState, useQueryStates } from "nuqs";
+import {
+  chartPositionQuery,
+  serializeChartPosition,
+  startAtDifficulty,
+} from "../../utils/chartQuery";
 import { useSongDetail } from "@/hooks/queries/useSongDetail";
 import { PlaybackButtons } from "./PlaybackButtons";
 import { MusicCalibration } from "../MusicCalibration/MusicCalibration";
@@ -459,11 +464,13 @@ export function PlaybackControls({
   };
 
   const copyCurrentTimeUrl = async () => {
-    const url = new URL(window.location.href);
-    url.searchParams.set("beat", String(Math.round(getCurrentTimeInBeats())));
+    const url = serializeChartPosition(window.location.href, {
+      beat: String(Math.round(getCurrentTimeInBeats())),
+      t: null,
+    });
 
     try {
-      await navigator.clipboard.writeText(url.toString());
+      await navigator.clipboard.writeText(url);
       notifications.show({
         title: "已复制",
         message: "当前时间点链接已复制到剪贴板",
@@ -849,7 +856,9 @@ export function Controls({
   calibrateMusic: StartMusicCalibration;
 }) {
   const colorScheme = useComputedColorScheme("light");
-  const chartId = Number(usePageContext().urlParsed.search.chart_id);
+  const [chartIdParam] = useQueryState("chart_id");
+  const chartId = Number(chartIdParam);
+  const [, setPosition] = useQueryStates(chartPositionQuery);
   const songId =
     Number.isInteger(chartId) && chartId > 0 && !isMaimaiUtageSongId(chartId)
       ? chartId % 10000
@@ -1097,11 +1106,7 @@ export function Controls({
         setSelectedDifficulty(difficulty);
         setChartData(chart);
 
-        const url = new URL(window.location.href);
-        url.searchParams.set("difficulty", String(previewDifficultyIndex(difficulty)));
-        url.searchParams.delete("beat");
-        url.searchParams.delete("t");
-        window.history.replaceState(window.history.state, "", url.toString());
+        void setPosition(startAtDifficulty(previewDifficultyIndex(difficulty)));
       } catch (error) {
         notifications.show({
           title: "谱面加载失败",
@@ -1110,7 +1115,14 @@ export function Controls({
         });
       }
     },
-    [debugChartFileType, debugSimai, rawSimaiText, setSelectedDifficulty, setChartData],
+    [
+      debugChartFileType,
+      debugSimai,
+      rawSimaiText,
+      setSelectedDifficulty,
+      setChartData,
+      setPosition,
+    ],
   );
 
   const availableDifficulties = chartData?.availableDifficulties;

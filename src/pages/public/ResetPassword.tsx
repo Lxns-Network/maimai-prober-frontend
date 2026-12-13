@@ -16,6 +16,7 @@ import { IconLock } from "@tabler/icons-react";
 import classes from "../Form.module.css";
 import { openRetryModal } from "../../utils/modal.tsx";
 import { navigate } from "vike/client/router";
+import { useQueryState } from "nuqs";
 import { usePageContext } from "vike-react/usePageContext";
 import { useResetPassword } from "@/hooks/mutations/useAuthMutations.ts";
 
@@ -26,7 +27,7 @@ interface FormValues {
 
 export default function ResetPassword() {
   const [visible, setVisible] = useState(false);
-  const token = new URLSearchParams(window.location.search).get("token");
+  const [token] = useQueryState("token");
   const pageContext = usePageContext();
   const { mutate: resetPassword } = useResetPassword();
 

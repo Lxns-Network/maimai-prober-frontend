@@ -63,6 +63,7 @@
     "mantine-datatable": "9.4.0",
     "motion": "12.43.0",
     "node-vibrant": "3.2.1-alpha.1",
+    "nuqs": "2.10.3",
     "pako": "2.1.0",
     "postcss-mixins": "9.0.4",
     "postcss-nested": "6.2.0",

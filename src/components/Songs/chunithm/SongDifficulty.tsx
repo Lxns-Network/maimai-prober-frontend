@@ -23,6 +23,7 @@ import { ChunithmScoreProps } from "@/types/score";
 import { MusicIcon } from "@/components/MusicIcon.tsx";
 import { IconPlayerPlay } from "@tabler/icons-react";
 import { navigate } from "vike/client/router";
+import { chartUrl } from "@/utils/gameQuery";
 
 interface SongDifficultyProps {
   difficulty: ChunithmDifficultyProps;
@@ -99,12 +100,7 @@ export const ChunithmSongDifficulty = ({
             aria-label="谱面预览"
             onClick={(event) => {
               event.stopPropagation();
-              const params = new URLSearchParams({
-                game: "chunithm",
-                chart_id: String(songId),
-                difficulty: String(difficulty.difficulty),
-              });
-              void navigate(`/chart?${params}`);
+              void navigate(chartUrl("chunithm", songId, difficulty.difficulty));
             }}
           >
             <IconPlayerPlay size={16} />

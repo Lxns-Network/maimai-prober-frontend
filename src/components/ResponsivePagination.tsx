@@ -1,6 +1,6 @@
 import { CSSProperties, useRef, useState } from "react";
 import { Box, Group, Pagination, PaginationProps, Text } from "@mantine/core";
-import { useElementSize, useIsomorphicEffect } from "@mantine/hooks";
+import { useIsomorphicEffect } from "@mantine/hooks";
 
 // 统一分页：尺寸按「是否放得下」实测决定，宽页数放不下降 md，md 放不下降 sm，最后塌缩为居中的「‹ 当前/总数 ›」。
 // 用组合式（Pagination.Root + wrap="nowrap" 的 Group）渲染，强制单行——一体化 <Pagination> 内部那个
@@ -25,25 +25,36 @@ export function ResponsivePagination({
   mb,
   ...rest
 }: PaginationProps) {
-  const { ref: wrapRef, width: availableWidth } = useElementSize<HTMLDivElement>();
+  const wrapRef = useRef<HTMLDivElement>(null);
   const widestRef = useRef<HTMLDivElement>(null);
   const wideRef = useRef<HTMLDivElement>(null);
   const mdRef = useRef<HTMLDivElement>(null);
   const smRef = useRef<HTMLDivElement>(null);
-  const [mode, setMode] = useState<"widest" | "wide" | "md" | "sm" | "text">("widest");
+  const [mode, setMode] = useState<"widest" | "wide" | "md" | "sm" | "text">("sm");
 
   useIsomorphicEffect(() => {
-    if (!widestRef.current || !wideRef.current || !mdRef.current || !smRef.current) {
-      return;
+    const wrap = wrapRef.current;
+    if (!wrap) return;
+    const modes = [
+      ["widest", widestRef.current],
+      ["wide", wideRef.current],
+      ["md", mdRef.current],
+      ["sm", smRef.current],
+    ] as const;
+    const measure = () => {
+      const available = wrap.clientWidth;
+      if (!available) return;
+      const fit = modes.find(([, element]) => element && element.offsetWidth <= available);
+      setMode(fit?.[0] ?? "text");
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(wrap);
+    for (const [, element] of modes) {
+      if (element) observer.observe(element);
     }
-    const available = Math.ceil(availableWidth);
-    if (!available) return;
-    if (widestRef.current.offsetWidth <= available) setMode("widest");
-    else if (wideRef.current.offsetWidth <= available) setMode("wide");
-    else if (mdRef.current.offsetWidth <= available) setMode("md");
-    else if (smRef.current.offsetWidth <= available) setMode("sm");
-    else setMode("text");
-  }, [availableWidth, total, value, siblings]);
+    return () => observer.disconnect();
+  }, [hideWithOnePage, total, value, siblings]);
 
   if (hideWithOnePage && total <= 1) return null;
 

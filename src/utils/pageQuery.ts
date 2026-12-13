@@ -1,4 +1,4 @@
-function updatePageEntry(update: () => void) {
+export function updatePageEntry(update: () => void) {
   const { pathname } = window.location;
   const sync = () => {
     if (window.location.pathname !== pathname) return;
@@ -11,16 +11,6 @@ function updatePageEntry(update: () => void) {
     return () => window.removeEventListener("popstate", sync);
   }
   sync();
-}
-
-export function replacePageQuery(update: (params: URLSearchParams) => void) {
-  return updatePageEntry(() => {
-    const url = new URL(window.location.href);
-    update(url.searchParams);
-    if (url.href !== window.location.href) {
-      window.history.replaceState(window.history.state, "", url);
-    }
-  });
 }
 
 export function readPageView<T>(key: string): T | undefined {

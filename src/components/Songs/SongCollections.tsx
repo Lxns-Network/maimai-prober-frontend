@@ -21,6 +21,7 @@ import { useMemo } from "react";
 import classes from "@/pages/Page.module.css";
 import scoreClasses from "@/components/Scores/ScoreModal.module.css";
 import { navigate } from "vike/client/router";
+import { collectionUrl } from "@/utils/gameQuery";
 
 interface SongCollectionsComponentProps extends CardProps {
   collections: SongCollectionItemProps[] | null;
@@ -38,9 +39,7 @@ const CollectionItem = ({ collection }: { collection: SongCollectionItemProps })
   const [game] = useFixedGame();
 
   const handleClick = () => {
-    navigate(
-      `/collections?game=${game}&collection_type=${collection.type}&collection_id=${collection.id}`,
-    );
+    void navigate(collectionUrl(game, collection.type, collection.id));
   };
 
   const renderCollectionPreview = () => {

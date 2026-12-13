@@ -1,7 +1,8 @@
+import { QueryErrorState } from "@/components/QueryErrorState";
 import { useEffect } from "react";
 import { useHistoryState } from "@/hooks/useHistoryState";
 import { Accordion, Button, Group, Loader, SegmentedControl, Stack, Text } from "@mantine/core";
-import { IconChecks } from "@tabler/icons-react";
+import { IconBellOff, IconChecks } from "@tabler/icons-react";
 import dayjs from "dayjs";
 import relativeTime from "dayjs/plugin/relativeTime";
 import "dayjs/locale/zh-cn";
@@ -25,7 +26,11 @@ function NotificationFeed() {
   const [filter, setFilter] = useHistoryState<"all" | "unread">("filter", "all");
   const [page, setPage] = useHistoryState("page", 1);
   const [openedItems, setOpenedItems] = useHistoryState<string[]>("openedItems", []);
-  const { data, isLoading } = useNotifications({ filter, page, pageSize: PAGE_SIZE });
+  const { data, isLoading, error, refetch } = useNotifications({
+    filter,
+    page,
+    pageSize: PAGE_SIZE,
+  });
   const { mutate: markRead } = useMarkNotificationRead();
   const { mutate: markAll } = useMarkAllNotificationsRead();
   const dispatch = useNotificationAction();
@@ -83,7 +88,13 @@ function NotificationFeed() {
         </Group>
       )}
 
-      {!isLoading && (data?.notifications.length ?? 0) === 0 && <EmptyState title="暂无通知" />}
+      {!isLoading &&
+        !data?.notifications.length &&
+        (error ? (
+          <QueryErrorState title="通知加载失败" description={error} onRetry={refetch} />
+        ) : (
+          <EmptyState icon={IconBellOff} title="暂无通知" />
+        ))}
 
       <Accordion variant="contained" multiple value={openedItems} onChange={handleOpenChange}>
         {data?.notifications.map((n) => {

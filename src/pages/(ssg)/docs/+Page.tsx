@@ -23,7 +23,11 @@ import {
   useTree,
 } from "@mantine/core";
 import classes from "./Docs.module.css";
-import { useShellViewportRef } from "@/components/Shell/ShellViewportContext.ts";
+import {
+  getShellAnchorLine,
+  scrollToShellAnchor,
+  useShellViewportRef,
+} from "@/components/Shell/ShellViewportContext.ts";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import Markdown from "react-markdown";
 import { remark } from "remark";
@@ -75,10 +79,7 @@ const scrollTo = (id: string, updateHistory = true) => {
 
   const target = document.getElementById(id);
   if (target) {
-    target.scrollIntoView({
-      behavior: "smooth",
-      block: "start",
-    });
+    scrollToShellAnchor(target);
 
     if (updateHistory && window.location.hash !== `#${encodeURIComponent(id)}`) {
       const url = new URL(window.location.href);
@@ -213,10 +214,7 @@ const TableOfContents = ({ headings }: { headings: HeadingData[] }) => {
     const scrollArea = viewportRef.current;
     if (nodes.length === 0 || !scrollArea) return;
     // 以锚点的实际停靠线为基准计算高亮标题
-    const anchorLine =
-      scrollArea.getBoundingClientRect().top +
-      parseFloat(window.getComputedStyle(scrollArea).scrollPaddingTop) +
-      parseFloat(window.getComputedStyle(nodes[0]).scrollMarginTop);
+    const anchorLine = getShellAnchorLine(scrollArea, nodes[0]);
     setActive(
       getActiveElement(
         nodes.map((node) => node.getBoundingClientRect()),

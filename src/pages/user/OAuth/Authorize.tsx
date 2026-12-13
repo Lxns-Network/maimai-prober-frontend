@@ -18,15 +18,11 @@ import {
   CopyButton,
   Stack,
 } from "@mantine/core";
-import {
-  IconAlertTriangle,
-  IconCheck,
-  IconCopy,
-  IconExclamationCircle,
-  IconLink,
-} from "@tabler/icons-react";
+import { IconAlertTriangle, IconCheck, IconCopy, IconLink } from "@tabler/icons-react";
 import { openRetryModal } from "@/utils/modal.tsx";
 import { VerifiedBadge } from "@/components/VerifiedBadge.tsx";
+import { QueryErrorState } from "@/components/QueryErrorState";
+import { APIError } from "@/utils/errors";
 import classes from "./Authorize.module.css";
 import { useOAuthApp } from "@/hooks/queries/useOAuthApp.ts";
 import { useConfirmOAuthAuthorize } from "@/hooks/mutations/useUserMutations.ts";
@@ -76,7 +72,7 @@ export default function Authorize() {
     () => new URLSearchParams(pageContext.urlParsed.search),
     [pageContext.urlParsed.search],
   );
-  const { app, isLoading, error } = useOAuthApp(params);
+  const { app, isLoading, error, refetch } = useOAuthApp(params);
   const { mutateAsync: confirmOAuthAuthorize } = useConfirmOAuthAuthorize();
   const [isAuthorizing, setIsAuthorizing] = useState(false);
   const [code, setCode] = useState("");
@@ -191,28 +187,34 @@ export default function Authorize() {
     );
   }
 
-  if (error || !app || !redirectUri || hasInvalidOIDCDependency || allowedScopes.length === 0) {
+  if (error) {
+    const invalidRequest = error instanceof APIError && error.status === 400;
     return (
       <Container className={classes.root} size={420}>
-        <Alert
-          radius="md"
-          icon={<IconExclamationCircle />}
+        <QueryErrorState
+          title={invalidRequest ? "无效的授权请求" : "应用信息加载失败"}
+          description={error}
+          onRetry={invalidRequest ? undefined : refetch}
+        />
+      </Container>
+    );
+  }
+
+  if (!app || !redirectUri || hasInvalidOIDCDependency || allowedScopes.length === 0) {
+    return (
+      <Container className={classes.root} size={420}>
+        <QueryErrorState
           title="无效的授权请求"
-          color="red"
-          mb="md"
-        >
-          <Text size="sm">
-            {error instanceof Error
-              ? error.message
-              : !redirectUri
-                ? "请求中的回调地址缺失或未在应用中注册"
-                : hasInvalidOIDCDependency
-                  ? "profile 和 email 权限必须同时请求 openid"
-                  : allowedScopes.length === 0
-                    ? "应用未请求任何可授权的权限"
-                    : "无法读取应用信息"}
-          </Text>
-        </Alert>
+          description={
+            !redirectUri
+              ? "请求中的回调地址缺失或未在应用中注册"
+              : hasInvalidOIDCDependency
+                ? "profile 和 email 权限必须同时请求 openid"
+                : allowedScopes.length === 0
+                  ? "应用未请求任何可授权的权限"
+                  : "无法读取应用信息"
+          }
+        />
       </Container>
     );
   }

@@ -51,12 +51,3 @@ export function getChunithmMusicUrl(musicId: number): string {
 export function getChunithmJacketUrl(jacketId: number): string {
   return `https://assets2.lxns.net/chunithm/jacket/${jacketId}.png`;
 }
-
-/** 切换难度并从零开始；保留歌曲与其他设置。 */
-export function selectChunithmChartDifficulty(pageUrl: string, difficulty: number): string {
-  const url = new URL(pageUrl);
-  url.searchParams.set("difficulty", String(difficulty));
-  url.searchParams.delete("t");
-  url.searchParams.delete("beat");
-  return `${url.pathname}${url.search}${url.hash}`;
-}

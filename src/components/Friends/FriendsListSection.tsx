@@ -1,4 +1,4 @@
-import { ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import { ReactNode, useEffect, useMemo, useRef } from "react";
 import {
   ActionIcon,
   Button,
@@ -30,6 +30,7 @@ import { useMediaQuery, useReducedMotion } from "@mantine/hooks";
 import { EmptyState } from "@/components/EmptyState";
 import { QueryErrorState } from "@/components/QueryErrorState";
 import { ResponsivePagination } from "@/components/ResponsivePagination";
+import { scrollToShellAnchor } from "@/components/Shell/ShellViewportContext";
 import { useFriends } from "@/hooks/queries/useFriends";
 import { usePlayer } from "@/hooks/queries/usePlayer";
 import { useUser } from "@/hooks/queries/useUser";
@@ -38,21 +39,28 @@ import useGame from "@/hooks/useGame";
 import { FriendItem } from "@/types/friend";
 import { Game } from "@/types/game";
 import { getFriendLoadErrorMessage, MAX_FRIENDS } from "@/utils/api/friend";
-import { replacePageQuery } from "@/utils/pageQuery";
+import { parseAsStringLiteral, useQueryStates } from "nuqs";
+import { parseAsFlag, parseAsPage, parseAsSearch } from "@/utils/listQuery";
 import { AddFriendButton } from "./AddFriendButton";
 import { FriendCard, FriendCardSkeleton, SelfRankCard } from "./FriendCard";
 
 const PAGE_SIZE = 20;
 
-type SortOption = "default" | "rating_desc" | "rating_asc" | "recent_sync" | "username_asc";
-
-const SORT_OPTIONS: SortOption[] = [
+const SORT_OPTIONS = [
   "default",
   "rating_desc",
   "rating_asc",
   "recent_sync",
   "username_asc",
-];
+] as const;
+type SortOption = (typeof SORT_OPTIONS)[number];
+
+const friendQuery = {
+  search: parseAsSearch,
+  favorite: parseAsFlag,
+  sort: parseAsStringLiteral(SORT_OPTIONS).withDefault("default"),
+  page: parseAsPage,
+};
 
 const getSortItems = (game: Game): { key: SortOption; name: string; icon: ReactNode }[] => [
   { key: "default", name: "最近添加", icon: <IconClockPlus size={16} /> },
@@ -70,27 +78,6 @@ const getSortItems = (game: Game): { key: SortOption; name: string; icon: ReactN
   { key: "username_asc", name: "名称（A-Z）", icon: <IconSortAZ size={16} /> },
 ];
 
-const LIST_PARAMS = ["search", "favorite", "sort", "page"];
-
-interface ListState {
-  search: string;
-  onlyFavorite: boolean;
-  sortBy: SortOption;
-  page: number;
-}
-
-const readListState = (search: string): ListState => {
-  const params = new URLSearchParams(search);
-  const sort = params.get("sort") as SortOption | null;
-  const page = Number(params.get("page"));
-  return {
-    search: params.get("search") ?? "",
-    onlyFavorite: params.get("favorite") === "1",
-    sortBy: sort && SORT_OPTIONS.includes(sort) ? sort : "default",
-    page: Number.isInteger(page) && page > 0 ? page : 1,
-  };
-};
-
 const ratingOf = (friend: FriendItem, game: Game) => {
   const slot = friend.games[game];
   return slot.state === "visible" ? slot.profile?.rating : undefined;
@@ -107,13 +94,10 @@ export const FriendsListSection = () => {
   const { user } = useUser();
   const openBlocks = useFriendStore((state) => state.openBlocks);
 
-  const [initialState] = useState(() => readListState(window.location.search));
-  const [search, setSearch] = useState(initialState.search);
-  const [onlyFavorite, setOnlyFavorite] = useState(initialState.onlyFavorite);
-  const [sortBy, setSortBy] = useState<SortOption>(initialState.sortBy);
-  const [page, setPage] = useState(initialState.page);
+  const [{ search, favorite: onlyFavorite, sort: sortBy, page }, setQuery] =
+    useQueryStates(friendQuery);
   const topRef = useRef<HTMLDivElement>(null);
-  const small = useMediaQuery("(max-width: 30rem)");
+  const small = useMediaQuery("(max-width: 30rem)", undefined, { getInitialValueInEffect: false });
   const reduceMotion = useReducedMotion();
 
   const term = search.trim().toLowerCase();
@@ -204,36 +188,20 @@ export const FriendsListSection = () => {
   const totalPages = Math.ceil(entries.length / PAGE_SIZE);
   const currentPage = Math.min(page, Math.max(1, totalPages));
   const displayEntries = entries.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
-  // 好友列表加载完成前无法校正页码，先原样保留 URL 中的页码。
-  const pageForUrl = friends.length > 0 ? currentPage : page;
-
-  useEffect(
-    () =>
-      replacePageQuery((params) => {
-        LIST_PARAMS.forEach((param) => params.delete(param));
-        if (search.trim()) params.set("search", search.trim());
-        if (onlyFavorite) params.set("favorite", "1");
-        if (sortBy !== "default") params.set("sort", sortBy);
-        if (pageForUrl > 1) params.set("page", String(pageForUrl));
-      }),
-    [search, onlyFavorite, sortBy, pageForUrl],
-  );
+  useEffect(() => {
+    if (friends.length && page !== currentPage) void setQuery({ page: currentPage });
+  }, [friends.length, currentPage, page, setQuery]);
 
   const filtering = !!term || onlyFavorite;
   const atLimit = !filtering && friends.length >= MAX_FRIENDS;
 
   const resetFilters = () => {
-    setSearch("");
-    setOnlyFavorite(false);
-    setPage(1);
+    void setQuery({ search: null, favorite: null, page: null });
   };
 
   const handlePageChange = (value: number) => {
-    setPage(value);
-    topRef.current?.scrollIntoView({
-      behavior: reduceMotion ? "instant" : "smooth",
-      block: "start",
-    });
+    void setQuery({ page: value });
+    scrollToShellAnchor(topRef.current, reduceMotion ? "instant" : "smooth");
   };
 
   const sortItems = getSortItems(game);
@@ -266,10 +234,7 @@ export const FriendsListSection = () => {
 
     if (entries.length === 0) {
       return (
-        <EmptyState
-          icon={<IconAddressBookOff size={64} stroke={1.5} />}
-          title={filtering ? "没有找到匹配的好友" : "暂无好友"}
-        >
+        <EmptyState icon={IconAddressBookOff} title={filtering ? "没有找到匹配的好友" : "暂无好友"}>
           {filtering ? (
             <Group mt="md">
               <Button variant="light" size="xs" onClick={resetFilters}>
@@ -329,8 +294,7 @@ export const FriendsListSection = () => {
               <CloseButton
                 aria-label="清空搜索"
                 onClick={() => {
-                  setSearch("");
-                  setPage(1);
+                  void setQuery({ search: null, page: null });
                 }}
                 size="sm"
               />
@@ -338,8 +302,7 @@ export const FriendsListSection = () => {
           }
           value={search}
           onChange={(e) => {
-            setSearch(e.currentTarget.value);
-            setPage(1);
+            void setQuery({ search: e.currentTarget.value, page: null });
           }}
           flex={1}
           miw={120}
@@ -351,8 +314,7 @@ export const FriendsListSection = () => {
             color="gray"
             size="input-sm"
             onClick={() => {
-              setOnlyFavorite(!onlyFavorite);
-              setPage(1);
+              void setQuery({ favorite: !onlyFavorite, page: null });
             }}
             aria-label="仅显示特别关注"
             aria-pressed={onlyFavorite}
@@ -385,8 +347,7 @@ export const FriendsListSection = () => {
                 leftSection={item.icon}
                 rightSection={sortBy === item.key ? <IconCheck size={14} /> : null}
                 onClick={() => {
-                  setSortBy(item.key);
-                  setPage(1);
+                  void setQuery({ sort: item.key, page: null });
                 }}
               >
                 {item.name}

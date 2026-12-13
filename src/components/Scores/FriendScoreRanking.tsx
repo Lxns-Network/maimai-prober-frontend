@@ -1,5 +1,10 @@
 import { Accordion, Anchor, Button, Center, Loader, Text } from "@mantine/core";
-import { IconAddressBookOff, IconDatabaseOff, IconUserPlus } from "@tabler/icons-react";
+import {
+  IconAddressBookOff,
+  IconDatabaseOff,
+  IconDoorEnter,
+  IconUserPlus,
+} from "@tabler/icons-react";
 import { FriendScoreCompare } from "./FriendScoreCompare.tsx";
 import { RankingRow } from "./RankingRow.tsx";
 import { EmptyState } from "@/components/EmptyState.tsx";
@@ -47,7 +52,12 @@ export const FriendScoreRanking = ({
   readOnly?: boolean;
   profileLinkProps: OverlayLinkProps;
 }) => {
-  const { friends, isLoading: friendsLoading } = useFriends();
+  const {
+    friends,
+    isLoading: friendsLoading,
+    error: friendsError,
+    refetch: refetchFriends,
+  } = useFriends();
   const { friendScores, isLoading, error, refetch } = useFriendScoreRanking(game, score);
   const { player } = usePlayer(game);
   const { user } = useUser();
@@ -56,13 +66,7 @@ export const FriendScoreRanking = ({
   const { scores: mySongScores } = useSongBests(game, song);
 
   if (isTokenUndefined()) {
-    return (
-      <EmptyState
-        icon={<IconDatabaseOff size={64} stroke={1.5} />}
-        title="请登录后查看好友排行"
-        py={0}
-      />
-    );
+    return <EmptyState icon={IconDoorEnter} title="请登录后查看好友排行" py={0} />;
   }
 
   if (!score || isLoading || friendsLoading) {
@@ -73,9 +77,19 @@ export const FriendScoreRanking = ({
     );
   }
 
+  if (friendsError && friends.length === 0) {
+    return (
+      <QueryErrorState
+        title="好友列表加载失败"
+        description={getFriendLoadErrorMessage(friendsError)}
+        onRetry={refetchFriends}
+      />
+    );
+  }
+
   if (friends.length === 0) {
     return (
-      <EmptyState icon={<IconAddressBookOff size={64} stroke={1.5} />} title="暂无好友" py={0}>
+      <EmptyState icon={IconAddressBookOff} title="暂无好友" py={0}>
         <Button
           component="a"
           href="/friends"
@@ -97,19 +111,12 @@ export const FriendScoreRanking = ({
         title="好友排行加载失败"
         description={getFriendLoadErrorMessage(error)}
         onRetry={() => void refetch()}
-        py={0}
       />
     );
   }
 
   if (friendScores.length === 0) {
-    return (
-      <EmptyState
-        icon={<IconAddressBookOff size={64} stroke={1.5} />}
-        title="暂无好友成绩"
-        py={0}
-      />
-    );
+    return <EmptyState icon={IconDatabaseOff} title="暂无好友成绩" py={0} />;
   }
 
   const target = chartKey(score);

@@ -3,6 +3,7 @@ import { Heatmap } from "@mantine/charts";
 import classes from "@/components/Profile/Profile.module.css";
 import { useMemo } from "react";
 import { usePlayerHeatmap } from "@/hooks/queries/usePlayerHeatmap.ts";
+import { QueryErrorState } from "@/components/QueryErrorState";
 import useGame from "@/hooks/useGame.ts";
 import { usePlayer } from "@/hooks/queries/usePlayer.ts";
 
@@ -111,7 +112,11 @@ export const ScoreHeatmapCard = ({
 export const PlayerHeatmapSection = () => {
   const [game] = useGame();
   const { player, isLoading: isPlayerLoading } = usePlayer(game);
-  const { heatmap, isLoading } = usePlayerHeatmap(game);
+  const { heatmap, isLoading, error, refetch } = usePlayerHeatmap(game);
+
+  if (player && error && !heatmap) {
+    return <QueryErrorState title="热力图加载失败" description={error} onRetry={refetch} />;
+  }
 
   return (
     <ScoreHeatmapCard

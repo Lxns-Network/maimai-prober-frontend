@@ -1,4 +1,7 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { QueryErrorState } from "@/components/QueryErrorState";
+import { parseAPIResponse } from "@/utils/api/response";
+import { getQueryErrorMessage } from "@/utils/errors";
 import { Box, Group, TextInput, Button, Text, keys, Card, Badge, Popover } from "@mantine/core";
 import { EmptyState } from "@/components/EmptyState.tsx";
 import { deleteUsers, getUsers } from "@/utils/api/user.ts";
@@ -6,11 +9,11 @@ import { useDisclosure, useViewportSize } from "@mantine/hooks";
 import { DataTable, DataTableSortStatus } from "mantine-datatable";
 import {
   IconBell,
-  IconDatabaseOff,
   IconFilter,
   IconSearch,
   IconSend,
   IconTrash,
+  IconUserOff,
 } from "@tabler/icons-react";
 import classes from "@/pages/Page.module.css";
 import { openConfirmModal, openRetryModal } from "@/utils/modal.tsx";
@@ -73,6 +76,7 @@ function sortData(
 const AdminUsersContent = () => {
   const [users, setUsers] = useState<UserProps[]>([]);
   const [fetching, setFetching] = useState<boolean>(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   const [search, setSearch] = useState("");
   const [permissionFilter, setPermissionFilter] = useState<string[]>([]);
@@ -131,26 +135,27 @@ const AdminUsersContent = () => {
     }
   };
 
-  useEffect(() => {
-    const getUserHandler = async () => {
-      try {
-        const res = await getUsers();
-        const data = await res.json();
-        if (!data.success) {
-          throw new Error(data.message);
-        }
-        setUsers(data.data);
-      } catch (error) {
-        openRetryModal("用户列表获取失败", `${error}`, getUserHandler);
-      } finally {
-        setFetching(false);
-      }
-    };
-
-    getUserHandler();
+  const loadUsers = useCallback(async () => {
+    setFetching(true);
+    setLoadError(null);
+    try {
+      setUsers(await parseAPIResponse<UserProps[]>(await getUsers()));
+    } catch (error) {
+      setLoadError(getQueryErrorMessage(error));
+    } finally {
+      setFetching(false);
+    }
   }, []);
 
+  useEffect(() => {
+    void loadUsers();
+  }, [loadUsers]);
+
   const { width } = useViewportSize();
+
+  if (loadError) {
+    return <QueryErrorState title="用户列表加载失败" description={loadError} onRetry={loadUsers} />;
+  }
 
   return (
     <Box pos="relative">
@@ -290,9 +295,7 @@ const AdminUsersContent = () => {
           striped
           verticalSpacing="xs"
           mih={displayUsers.length === 0 ? 150 : 0}
-          emptyState={
-            <EmptyState icon={<IconDatabaseOff size={48} stroke={1.5} />} title="没有记录" py={0} />
-          }
+          emptyState={<EmptyState icon={IconUserOff} iconSize={48} title="没有记录" py={0} />}
           columns={[
             {
               accessor: "id",

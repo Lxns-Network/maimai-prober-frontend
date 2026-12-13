@@ -1,4 +1,7 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { QueryErrorState } from "@/components/QueryErrorState";
+import { parseAPIResponse } from "@/utils/api/response";
+import { getQueryErrorMessage } from "@/utils/errors";
 import {
   Box,
   Card,
@@ -24,6 +27,7 @@ import { AnimatedStack } from "@/components/AnimatedGrid.tsx";
 import { motion } from "motion/react";
 import { UserProps } from "@/types/user";
 import { ResponsivePagination } from "@/components/ResponsivePagination.tsx";
+import { scrollToShellAnchor } from "@/components/Shell/ShellViewportContext";
 import { RejectDeveloperModal } from "./RejectDeveloperModal.tsx";
 
 interface DeveloperProps {
@@ -177,33 +181,31 @@ const DeveloperCard = ({ developer, userOnClick, onReject, ...others }: Develope
 const AdminDevelopersContent = () => {
   const [developers, setDevelopers] = useState<DeveloperProps[]>([]);
   const [fetching, setFetching] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   const [opened, { open, close }] = useDisclosure(false);
   const [activeUser, setActiveUser] = useState<UserProps | null>(null);
   const [rejectOpened, rejectHandlers] = useDisclosure(false);
   const [activeDeveloper, setActiveDeveloper] = useState<DeveloperProps | null>(null);
 
-  useEffect(() => {
-    const getDevelopersHandler = async () => {
-      try {
-        const res = await getDevelopers();
-        const data = await res.json();
-        if (!data.success) {
-          throw new Error(data.message);
-        }
-        setDevelopers(
-          data.data.sort((a: DeveloperProps, b: DeveloperProps) => {
-            return new Date(b.apply_time).getTime() - new Date(a.apply_time).getTime();
-          }),
-        );
-        setFetching(false);
-      } catch (error) {
-        openRetryModal("开发者列表获取失败", `${error}`, getDevelopersHandler);
-      }
-    };
-
-    getDevelopersHandler();
+  const loadDevelopers = useCallback(async () => {
+    setFetching(true);
+    setLoadError(null);
+    try {
+      const data = await parseAPIResponse<DeveloperProps[]>(await getDevelopers());
+      setDevelopers(
+        data.sort((a, b) => new Date(b.apply_time).getTime() - new Date(a.apply_time).getTime()),
+      );
+    } catch (error) {
+      setLoadError(getQueryErrorMessage(error));
+    } finally {
+      setFetching(false);
+    }
   }, []);
+
+  useEffect(() => {
+    void loadDevelopers();
+  }, [loadDevelopers]);
 
   const [page, setPage] = useState(1);
   const PAGE_SIZE = 10;
@@ -212,9 +214,19 @@ const AdminDevelopersContent = () => {
 
   const displayDevelopers = developers.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 
+  if (loadError) {
+    return (
+      <QueryErrorState
+        title="开发者列表加载失败"
+        description={loadError}
+        onRetry={loadDevelopers}
+      />
+    );
+  }
+
   const handlePageChange = (newPage: number) => {
     setPage(newPage);
-    topRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    scrollToShellAnchor(topRef.current);
   };
 
   return (

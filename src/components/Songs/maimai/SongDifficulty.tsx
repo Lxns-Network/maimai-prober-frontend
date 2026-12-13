@@ -24,6 +24,7 @@ import { MusicIcon } from "@/components/MusicIcon.tsx";
 import { isUtage } from "@/utils/score.ts";
 import { useState } from "react";
 import { navigate } from "vike/client/router";
+import { chartUrl } from "@/utils/gameQuery";
 
 interface SongDifficultyProps {
   difficulty: MaimaiDifficultyProps;
@@ -44,12 +45,7 @@ export const MaimaiSongDifficulty = ({
   const computedColorScheme = useComputedColorScheme("light");
 
   const handleChartPreview = (chartId: number, difficulty: number) => {
-    const params = new URLSearchParams({
-      game: "maimai",
-      chart_id: String(chartId),
-      difficulty: String(difficulty),
-    });
-    navigate(`/chart?${params.toString()}`);
+    void navigate(chartUrl("maimai", chartId, difficulty));
   };
 
   const isUtageChart = isUtage(difficulty.type);

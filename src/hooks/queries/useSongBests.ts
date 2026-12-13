@@ -33,7 +33,7 @@ const emptyScores: (MaimaiScoreProps | ChunithmScoreProps)[] = [];
 export const useSongBests = (game: Game, song: MaimaiSongProps | ChunithmSongProps | null) => {
   const isLoggedOut = !localStorage.getItem("token");
 
-  const { data, error, isLoading } = useQuery<(MaimaiScoreProps | ChunithmScoreProps)[]>({
+  const { data, error, isLoading, refetch } = useQuery<(MaimaiScoreProps | ChunithmScoreProps)[]>({
     queryKey: queryKeys.song.bests(game, song?.id ?? 0),
     queryFn: async () => {
       if (!song) return [];
@@ -53,5 +53,6 @@ export const useSongBests = (game: Game, song: MaimaiSongProps | ChunithmSongPro
     scores: data ?? emptyScores,
     isLoading,
     error,
+    refetch,
   };
 };

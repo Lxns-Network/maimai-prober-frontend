@@ -15,3 +15,25 @@
 .photoViewerIcon:hover {
   opacity: 1;
 }
+
+.modalViewport:global(.mantine-Modal-inner) {
+  top: var(--viewport-top);
+  height: var(--viewport-height);
+  padding-block: min(
+    var(--modal-inner-y-offset, var(--modal-y-offset)),
+    calc(var(--viewport-height) * 0.05)
+  );
+}
+
+.modalViewport > [data-modal-content] {
+  max-height: 100%;
+}
+
+.modalViewport > [data-modal-content][data-full-screen] {
+  height: 100%;
+}
+
+:global(.mantine-Modal-root[data-offset-scrollbars]) .modalViewport > [data-modal-content] {
+  display: flex;
+  flex-direction: column;
+}

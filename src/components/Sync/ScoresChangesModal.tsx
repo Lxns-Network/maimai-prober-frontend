@@ -82,9 +82,7 @@ const ScoresChangesTable = ({ game, scores }: { game: Game; scores: ScoreChanges
       minHeight={isEmpty ? 150 : undefined}
       miw={isEmpty ? undefined : 700}
       noHeader={isEmpty}
-      emptyState={
-        <EmptyState icon={<IconDatabaseOff size={48} stroke={1.5} />} title="没有记录" py={0} />
-      }
+      emptyState={<EmptyState icon={IconDatabaseOff} iconSize={48} title="没有记录" py={0} />}
       rowBackgroundColor={(score, i) => {
         if (!containsOld(score)) {
           return { dark: "rgb(37,64,46)", light: "rgb(233,252,239)" };

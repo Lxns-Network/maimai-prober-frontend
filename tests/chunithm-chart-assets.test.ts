@@ -2,9 +2,12 @@ import { afterEach, expect, it, vi } from "vitest";
 import {
   getChunithmJacketUrl,
   getChunithmAssetsUrl,
-  selectChunithmChartDifficulty,
   CHUNITHM_ASSETS_MANIFEST_URL,
 } from "../src/pages/public/Chart/chunithm/assets/urls";
+import {
+  serializeChartPosition,
+  startAtDifficulty,
+} from "../src/pages/public/Chart/utils/chartQuery";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -61,8 +64,10 @@ it("names jackets by id on the shared asset host", () => {
 
 it("switches the difficulty from the start, keeping the song and the other settings", () => {
   const page =
-    "https://example.test/chunithm-chart?chart_id=1086&difficulty=3&t=12&speedRow=7&assets=x#preview";
-  const selected = new URL(selectChunithmChartDifficulty(page, 4), page);
+    "https://example.test/chart?game=chunithm&chart_id=1086&difficulty=3&t=12&beat=30&speedRow=7&assets=x#preview";
+  const selected = new URL(serializeChartPosition(page, startAtDifficulty(4)));
+  expect(selected.searchParams.get("game")).toBe("chunithm");
+  expect(selected.searchParams.has("beat")).toBe(false);
   expect(selected.searchParams.get("chart_id")).toBe("1086");
   expect(selected.searchParams.get("difficulty")).toBe("4");
   expect(selected.searchParams.has("t")).toBe(false);

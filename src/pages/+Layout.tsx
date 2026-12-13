@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useEffect, useMemo, useRef } from "react";
 import { MantineProvider, rem, Loader, Group, createTheme, ActionIcon } from "@mantine/core";
 import {
   IconMaximize,
@@ -13,6 +13,8 @@ import { notifications, Notifications } from "@mantine/notifications";
 import { redirectExpiredSessionToLogin } from "@/utils/session";
 import * as Sentry from "@sentry/react";
 import { usePageScrollRestoration } from "@/hooks/usePageScrollRestoration";
+import { useModalViewport } from "@/hooks/useModalViewport";
+import { VikeQueryAdapter } from "@/hooks/useVikeQueryAdapter";
 
 import { QueryClientProvider } from "@tanstack/react-query";
 import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
@@ -22,7 +24,7 @@ import { Fallback } from "@/pages/public/Fallback.tsx";
 import { PhotoProvider } from "react-photo-view";
 import { useFullscreenDocument } from "@mantine/hooks";
 import { useShallow } from "zustand/react/shallow";
-import Shell, { NAVBAR_BREAKPOINT } from "@/components/Shell/Shell.tsx";
+import Shell from "@/components/Shell/Shell.tsx";
 import useSongListStore from "@/hooks/useSongListStore.ts";
 import useAliasListStore from "@/hooks/useAliasListStore.ts";
 import { useSiteConfig } from "@/hooks/queries/useSiteConfig.ts";
@@ -94,28 +96,11 @@ function LayoutInner({ children }: { children: React.ReactNode }) {
       });
     }
   }, [themeColor]);
-  const [opened, setOpened] = useState(false);
   const viewport = useRef<HTMLDivElement>(null);
   usePageScrollRestoration(viewport);
+  useModalViewport();
 
   useVersionChecker();
-
-  const toggleNavbarOpened = () => {
-    if (window.innerWidth <= NAVBAR_BREAKPOINT) setOpened(!opened);
-  };
-
-  useEffect(() => {
-    const handleResize = () => {
-      setOpened(window.innerWidth > NAVBAR_BREAKPOINT);
-    };
-
-    handleResize();
-    window.addEventListener("resize", handleResize);
-
-    return () => {
-      window.removeEventListener("resize", handleResize);
-    };
-  }, []);
 
   const fetchSongList = useSongListStore((state) => state.fetchSongList);
   const [fetchAliasList] = useAliasListStore(useShallow((state) => [state.fetchAliasList]));
@@ -187,11 +172,7 @@ function LayoutInner({ children }: { children: React.ReactNode }) {
               }}
             >
               <Notifications />
-              <Shell
-                navbarOpened={opened}
-                onNavbarToggle={toggleNavbarOpened}
-                viewportRef={viewport as React.RefObject<HTMLDivElement>}
-              >
+              <Shell viewportRef={viewport}>
                 <div
                   style={{
                     minHeight: "calc(100vh - var(--header-height))",
@@ -219,7 +200,9 @@ function LayoutInner({ children }: { children: React.ReactNode }) {
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
     <QueryClientProvider client={queryClient}>
-      <LayoutInner>{children}</LayoutInner>
+      <VikeQueryAdapter>
+        <LayoutInner>{children}</LayoutInner>
+      </VikeQueryAdapter>
       <ReactQueryDevtools initialIsOpen={false} />
     </QueryClientProvider>
   );

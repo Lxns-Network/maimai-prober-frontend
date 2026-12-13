@@ -4,7 +4,7 @@ import { APIError } from "@/utils/errors.ts";
 import { queryKeys } from "./queryKeys.ts";
 
 export const useOAuthApp = (params: URLSearchParams) => {
-  const { data, error, isLoading } = useQuery<OAuthAppProps>({
+  const { data, error, isLoading, refetch } = useQuery<OAuthAppProps>({
     queryKey: queryKeys.oauth.authorizeInfo(params),
     staleTime: Infinity,
     refetchOnWindowFocus: false,
@@ -19,5 +19,6 @@ export const useOAuthApp = (params: URLSearchParams) => {
     app: data,
     isLoading,
     error,
+    refetch,
   };
 };

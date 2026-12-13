@@ -3,10 +3,10 @@ import { AdminBroadcast } from "@/types/notification";
 import { queryKeys } from "./queryKeys.ts";
 
 export const useAdminNotifications = () => {
-  const { data, error, isLoading } = useQuery<AdminBroadcast[]>({
+  const { data, error, isLoading, refetch } = useQuery<AdminBroadcast[]>({
     queryKey: queryKeys.notifications.admin.list(),
     staleTime: 30 * 1000,
   });
 
-  return { broadcasts: data ?? [], isLoading, error };
+  return { broadcasts: data ?? [], isLoading, error, refetch };
 };

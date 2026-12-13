@@ -7,7 +7,7 @@ import { queryKeys } from "./queryKeys.ts";
 const emptyTrend: (MaimaiRatingTrendProps | ChunithmRatingTrendProps)[] = [];
 
 export const usePlayerRatingTrend = (game: Game, version: number) => {
-  const { data, error, isLoading } = useQuery<
+  const { data, error, isLoading, refetch } = useQuery<
     (MaimaiRatingTrendProps | ChunithmRatingTrendProps)[]
   >({
     queryKey: queryKeys.player.ratingTrend(game, version),
@@ -19,5 +19,6 @@ export const usePlayerRatingTrend = (game: Game, version: number) => {
     trend: data ?? emptyTrend,
     isLoading,
     error,
+    refetch,
   };
 };

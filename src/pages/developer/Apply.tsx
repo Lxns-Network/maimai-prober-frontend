@@ -1,3 +1,4 @@
+import { QueryErrorState } from "@/components/QueryErrorState";
 import { useEffect, useState } from "react";
 import {
   Title,
@@ -34,8 +35,18 @@ interface FormValues {
 }
 
 export default function DeveloperApply() {
-  const { developer, isLoading: isDeveloperLoading } = useDeveloper();
-  const { user, isLoading: isUserLoading, invalidate: invalidateUser } = useUser();
+  const {
+    developer,
+    isLoading: isDeveloperLoading,
+    error: developerError,
+    refetch,
+  } = useDeveloper();
+  const {
+    user,
+    isLoading: isUserLoading,
+    error: userError,
+    invalidate: invalidateUser,
+  } = useUser();
   const { mutate: sendApply } = useSendDeveloperApply();
   const [submitting, setSubmitting] = useState(false);
   const [applied, setApplied] = useState(false);
@@ -122,7 +133,19 @@ export default function DeveloperApply() {
       <Text c="dimmed" size="sm" ta="center" mt="sm">
         提交申请，通过审核后即可获取开发者 API 访问权限
       </Text>
-      {showEmailVerificationRequired ? (
+      {developerError && !developer ? (
+        <QueryErrorState
+          title="开发者申请信息加载失败"
+          description={developerError}
+          onRetry={refetch}
+        />
+      ) : userError && !user ? (
+        <QueryErrorState
+          title="账号信息加载失败"
+          description={userError}
+          onRetry={invalidateUser}
+        />
+      ) : showEmailVerificationRequired ? (
         <>
           <Alert
             variant="light"

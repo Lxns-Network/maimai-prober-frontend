@@ -5,7 +5,7 @@ import { APIError } from "@/utils/errors.ts";
 import { queryKeys } from "./queryKeys.ts";
 
 export const useYearInReview = (game: Game, year: number, shareToken?: string, agree?: boolean) => {
-  const { data, error, isLoading } = useQuery<YearInReviewProps>({
+  const { data, error, isLoading, refetch } = useQuery<YearInReviewProps>({
     queryKey: queryKeys.player.yearInReview(game, year, shareToken, agree),
     staleTime: Infinity,
     refetchOnWindowFocus: false,
@@ -20,5 +20,6 @@ export const useYearInReview = (game: Game, year: number, shareToken?: string, a
     data,
     isLoading,
     error,
+    refetch,
   };
 };

@@ -10,7 +10,7 @@ import {
   Tooltip,
 } from "@mantine/core";
 import { useDisclosure } from "@mantine/hooks";
-import { IconDatabaseOff, IconUserOff } from "@tabler/icons-react";
+import { IconDatabaseOff, IconLinkOff } from "@tabler/icons-react";
 import { AnimatedGrid } from "@/components/AnimatedGrid";
 import { EmptyState } from "@/components/EmptyState";
 import { QueryErrorState } from "@/components/QueryErrorState";
@@ -109,7 +109,12 @@ export const FriendScoreComparison = ({
   theirScores: (MaimaiScoreProps | ChunithmScoreProps)[];
 }) => {
   const [game] = useGame({ getInitialValueInEffect: false });
-  const { player, isLoading: playerLoading } = usePlayer(game);
+  const {
+    player,
+    isLoading: playerLoading,
+    error: playerError,
+    invalidate: reloadPlayer,
+  } = usePlayer(game);
   const { scores: myScores, isLoading, error, invalidate } = useScores(game);
   const [view, setView] = useHistoryState<View>(`${game}:view`, "behind");
   const [metric, setMetric] = useHistoryState<CompareMetric>(`${game}:metric`, "score");
@@ -180,13 +185,14 @@ export const FriendScoreComparison = ({
 
   if (playerLoading || (player && isLoading)) return <LoadingBlock />;
 
-  if (!player) {
+  if (playerError && !player) {
     return (
-      <EmptyState
-        icon={<IconUserOff size={64} stroke={1.5} />}
-        title={`你尚未绑定「${gameName}」`}
-      />
+      <QueryErrorState title="玩家信息加载失败" description={playerError} onRetry={reloadPlayer} />
     );
+  }
+
+  if (!player) {
+    return <EmptyState icon={IconLinkOff} title={`你尚未绑定「${gameName}」`} />;
   }
 
   if (error) {
@@ -338,7 +344,7 @@ export const FriendScoreComparison = ({
       </Group>
 
       {items.length === 0 ? (
-        <EmptyState icon={<IconDatabaseOff size={64} stroke={1.5} />} title={VIEW_EMPTY[view]}>
+        <EmptyState icon={IconDatabaseOff} title={VIEW_EMPTY[view]}>
           {(activeFilterCount > 0 || hasSearch) && (
             <Button mt="xs" variant="light" size="xs" onClick={resetComparisonFilters}>
               重置筛选条件

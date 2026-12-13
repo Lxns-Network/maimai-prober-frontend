@@ -1,3 +1,4 @@
+import { QueryErrorState } from "@/components/QueryErrorState";
 import {
   ActionIcon,
   Anchor,
@@ -7,7 +8,6 @@ import {
   Divider,
   Flex,
   Group,
-  Image,
   Loader,
   Menu,
   NumberFormatter,
@@ -21,12 +21,14 @@ import {
 import { Game } from "@/types/game";
 import { ASSET_URL } from "@/main";
 import {
+  IconDoorEnter,
   IconDots,
   IconFlag2Filled,
   IconHeart,
   IconHeartFilled,
   IconMenu2,
   IconMessage,
+  IconMessageOff,
   IconTrash,
 } from "@tabler/icons-react";
 import { EmptyState } from "@/components/EmptyState.tsx";
@@ -351,7 +353,7 @@ export const ChartComment = ({
   profileLinkProps: OverlayLinkProps;
 }) => {
   const isLoggedOut = !localStorage.getItem("token");
-  const { comments, isLoading, setData, invalidate } = useScoreComments({
+  const { comments, isLoading, error, setData, invalidate } = useScoreComments({
     game,
     params: !isLoggedOut
       ? {
@@ -455,9 +457,11 @@ export const ChartComment = ({
           <Center>
             <Loader />
           </Center>
+        ) : error && !isLoggedOut && comments.length === 0 ? (
+          <QueryErrorState title="评论加载失败" description={error} onRetry={invalidate} />
         ) : comments.length === 0 ? (
           <EmptyState
-            icon={<Image src="/empty.webp" w={240} />}
+            icon={isLoggedOut ? IconDoorEnter : IconMessageOff}
             title={isLoggedOut ? "请登录后查看玩家评论" : "还没有人发表看法呢~"}
             py={0}
           />

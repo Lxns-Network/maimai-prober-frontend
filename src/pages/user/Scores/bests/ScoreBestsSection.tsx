@@ -4,6 +4,8 @@ import { EmptyState } from "@/components/EmptyState.tsx";
 import { ScoreList } from "@/components/Scores/ScoreList.tsx";
 import { useBests } from "@/hooks/queries/useBests.ts";
 import { IconDatabaseOff } from "@tabler/icons-react";
+import { QueryErrorState } from "@/components/QueryErrorState";
+import { isMissingScore } from "@/utils/errors";
 import { RatingConstantAnalysis } from "@/components/Scores/RatingConstantAnalysis.tsx";
 import { useActiveResourceVersion } from "@/hooks/queries/useSiteConfig.ts";
 import useGame from "@/hooks/useGame.ts";
@@ -32,7 +34,7 @@ export function BestsGroup({
       {scores.length > 0 ? (
         <ScoreList scores={scores} readOnly={readOnly} renderFooter={renderFooter} />
       ) : (
-        <EmptyState icon={<IconDatabaseOff size={64} stroke={1.5} />} title="暂无成绩" />
+        <EmptyState icon={IconDatabaseOff} title="暂无成绩" />
       )}
     </Box>
   );
@@ -40,7 +42,7 @@ export function BestsGroup({
 
 export const ScoreBestsSection = () => {
   const [game] = useGame();
-  const { bests, isLoading } = useBests(game);
+  const { bests, isLoading, error, refetch } = useBests(game);
   const activeMaimaiVersion = useActiveResourceVersion("maimai");
 
   if (isLoading) {
@@ -51,13 +53,12 @@ export const ScoreBestsSection = () => {
     );
   }
 
+  if (error && !bests && !isMissingScore(error)) {
+    return <QueryErrorState title="最佳成绩加载失败" description={error} onRetry={refetch} />;
+  }
+
   if (!bests) {
-    return (
-      <EmptyState
-        icon={<IconDatabaseOff size={64} stroke={1.5} />}
-        title="没有获取到任何最佳成绩"
-      />
-    );
+    return <EmptyState icon={IconDatabaseOff} title="没有获取到任何最佳成绩" />;
   }
 
   return (

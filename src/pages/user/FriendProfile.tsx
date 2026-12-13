@@ -17,10 +17,11 @@ import {
   IconDatabaseOff,
   IconEdit,
   IconEyeOff,
+  IconLinkOff,
   IconShieldOff,
   IconUserOff,
   IconUserPlus,
-  IconUserSearch,
+  IconUserX,
   IconX,
 } from "@tabler/icons-react";
 import { useDisclosure, useFileDialog, useLocalStorage } from "@mantine/hooks";
@@ -89,13 +90,7 @@ const SlotEmptyState = ({
   children?: ReactNode;
 }) => (
   <EmptyState
-    icon={
-      state === "private" ? (
-        <IconEyeOff size={64} stroke={1.5} />
-      ) : (
-        <IconUserOff size={64} stroke={1.5} />
-      )
-    }
+    icon={state === "private" ? IconEyeOff : state === "unbound" ? IconLinkOff : IconDatabaseOff}
     title={
       state === "private"
         ? "该用户未公开档案"
@@ -212,12 +207,7 @@ const BestsTab = ({ friend }: { friend: FriendRelationship }) => {
   if (isLoading) return <LoadingBlock />;
   if (error) return <ScoresLoadError error={error} onRetry={() => void refetch()} />;
   if (!bests) {
-    return (
-      <EmptyState
-        icon={<IconDatabaseOff size={64} stroke={1.5} />}
-        title="没有获取到任何最佳成绩"
-      />
-    );
+    return <EmptyState icon={IconDatabaseOff} title="没有获取到任何最佳成绩" />;
   }
 
   return (
@@ -254,7 +244,7 @@ const FriendScoresGate = ({
     return <ScoresLoadError error={error} onRetry={() => void refetch()} />;
   }
   if (scores.length === 0) {
-    return <EmptyState icon={<IconDatabaseOff size={64} stroke={1.5} />} title="暂无成绩数据" />;
+    return <EmptyState icon={IconDatabaseOff} title="暂无成绩数据" />;
   }
   return children(scores);
 };
@@ -504,10 +494,10 @@ export default function FriendProfile() {
   };
 
   const fallback = () => {
-    if (!username) return <EmptyState title="链接中缺少用户名" />;
+    if (!username) return <EmptyState icon={IconLinkOff} title="链接中缺少用户名" />;
     if (isLoading) return <LoadingBlock />;
     if (error instanceof APIError && error.status === 404)
-      return <EmptyState icon={<IconUserSearch size={64} stroke={1.5} />} title="找不到该用户" />;
+      return <EmptyState icon={IconUserOff} title="找不到该用户" />;
     if (error || !profile)
       return (
         <QueryErrorState
@@ -516,7 +506,7 @@ export default function FriendProfile() {
           onRetry={() => void refetch()}
         />
       );
-    return <EmptyState icon={<IconEyeOff size={64} stroke={1.5} />} title="TA 在你的黑名单中" />;
+    return <EmptyState icon={IconUserX} title="TA 在你的黑名单中" />;
   };
 
   return (

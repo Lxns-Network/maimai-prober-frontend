@@ -1,3 +1,4 @@
+import { QueryErrorState } from "@/components/QueryErrorState";
 import { useEffect, useMemo, useState } from "react";
 import {
   Box,
@@ -22,7 +23,7 @@ import {
   IconPlayerPlay,
   IconCopy,
   IconCheck,
-  IconDatabaseOff,
+  IconServerOff,
   IconEdit,
   IconServer,
   IconWifi,
@@ -152,7 +153,12 @@ const StatCard = ({
 
 export const WorkersSection = () => {
   const queryClient = useQueryClient();
-  const { data: workers = emptyWorkers, isLoading } = useQuery<WorkerProps[]>({
+  const {
+    data: workers = emptyWorkers,
+    isLoading,
+    error,
+    refetch,
+  } = useQuery<WorkerProps[]>({
     queryKey: QUERY_KEY,
     refetchInterval: 5000,
   });
@@ -297,6 +303,10 @@ export const WorkersSection = () => {
 
   const { width } = useViewportSize();
 
+  if (error && workers.length === 0) {
+    return <QueryErrorState title="工作节点加载失败" description={error} onRetry={refetch} />;
+  }
+
   return (
     <Box pos="relative">
       <SimpleGrid cols={{ base: 2, sm: 3 }} mb="md">
@@ -350,13 +360,7 @@ export const WorkersSection = () => {
           striped
           verticalSpacing="xs"
           mih={displayWorkers.length === 0 ? 150 : 0}
-          emptyState={
-            <EmptyState
-              icon={<IconDatabaseOff size={48} stroke={1.5} />}
-              title="暂无工作节点"
-              py={0}
-            />
-          }
+          emptyState={<EmptyState icon={IconServerOff} iconSize={48} title="暂无工作节点" py={0} />}
           columns={[
             {
               accessor: "id",

@@ -1,3 +1,4 @@
+import { QueryErrorState } from "@/components/QueryErrorState";
 import {
   Badge,
   Box,
@@ -55,7 +56,7 @@ const StatCard = ({
 );
 
 export const DeveloperUsageSection = () => {
-  const { usage, isLoading } = useDeveloperUsage();
+  const { usage, isLoading, error, refetch } = useDeveloperUsage();
   const theme = useMantineTheme();
   const computedColorScheme = useComputedColorScheme("light");
   const gridColor = computedColorScheme === "dark" ? theme.colors.dark[4] : theme.colors.gray[2];
@@ -69,13 +70,12 @@ export const DeveloperUsageSection = () => {
     );
   }
 
+  if (error && !usage) {
+    return <QueryErrorState title="API 用量加载失败" description={error} onRetry={refetch} />;
+  }
+
   if (!usage || usage.overview.total === 0) {
-    return (
-      <EmptyState
-        icon={<IconDatabaseOff size={64} stroke={1.5} />}
-        title="最近 30 天内没有接口调用记录"
-      />
-    );
+    return <EmptyState icon={IconDatabaseOff} title="最近 30 天内没有接口调用记录" />;
   }
 
   const maxCount = usage.endpoints[0]?.count ?? 1;

@@ -1,3 +1,4 @@
+import { QueryErrorState } from "@/components/QueryErrorState";
 import {
   Card,
   Text,
@@ -15,6 +16,7 @@ import {
   Loader,
 } from "@mantine/core";
 import {
+  IconAppsOff,
   IconTrash,
   IconExternalLink,
   IconCalendar,
@@ -211,7 +213,7 @@ const OAuthAppCard = ({ app, onRevoke }: { app: OAuthAppProps; onRevoke: () => v
 };
 
 export const UserOAuthSection = () => {
-  const { apps, isLoading, invalidate } = useUserOAuthApps();
+  const { apps, isLoading, error, invalidate } = useUserOAuthApps();
 
   return (
     <Card withBorder radius="md" className={classes.card}>
@@ -232,14 +234,20 @@ export const UserOAuthSection = () => {
           <Group justify="center" m="md">
             <Loader />
           </Group>
-        ) : apps && apps.length > 0 ? (
+        ) : error && apps.length === 0 ? (
+          <QueryErrorState
+            title="已授权的 OAuth 应用加载失败"
+            description={error}
+            onRetry={invalidate}
+          />
+        ) : apps.length > 0 ? (
           <Stack gap="md">
             {apps.map((app) => (
               <OAuthAppCard key={app.client_id || app.name} app={app} onRevoke={invalidate} />
             ))}
           </Stack>
         ) : (
-          <EmptyState title="暂无已授权的 OAuth 应用" />
+          <EmptyState icon={IconAppsOff} title="暂无已授权的 OAuth 应用" />
         )}
       </Stack>
     </Card>

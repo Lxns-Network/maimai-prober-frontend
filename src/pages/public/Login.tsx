@@ -30,6 +30,7 @@ import {
 import * as Sentry from "@sentry/react";
 import { openAlertModal, openRetryModal } from "@/utils/modal.tsx";
 import { PasskeyLogin } from "@/components/Settings/PasskeyLogin.tsx";
+import { useQueryState } from "nuqs";
 import { usePageContext } from "vike-react/usePageContext";
 import { navigate } from "vike/client/router";
 import { useLogin } from "@/hooks/mutations/useAuthMutations.ts";
@@ -45,6 +46,7 @@ export default function Login() {
   const [visible, setVisible] = useState(false);
   const computedColorScheme = useComputedColorScheme("light");
   const pageContext = usePageContext();
+  const [urlRedirect] = useQueryState("redirect");
   const { mutate: login } = useLogin();
 
   useEffect(() => {
@@ -116,7 +118,7 @@ export default function Login() {
             localStorage.setItem("token", data.token);
             Sentry.setUser(getSentryUser());
 
-            const redirect = pageContext.urlParsed.search.redirect || pageContext.redirect;
+            const redirect = urlRedirect || pageContext.redirect;
             const target = await resolvePostLoginTarget(redirect);
             window.location.href = target;
           },

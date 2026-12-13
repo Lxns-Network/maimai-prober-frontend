@@ -16,11 +16,11 @@ export const useNotifications = ({ filter, page, pageSize = 20 }: Options) => {
     filter,
   });
 
-  const { data, error, isLoading } = useQuery<NotificationListResponse>({
+  const { data, error, isLoading, refetch } = useQuery<NotificationListResponse>({
     queryKey: queryKeys.notifications.list(params),
     enabled: !isLoggedOut,
     staleTime: 30 * 1000,
   });
 
-  return { data, isLoading, error };
+  return { data, isLoading, error, refetch };
 };

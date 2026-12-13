@@ -3,7 +3,9 @@ import { Card, Text, LoadingOverlay, NumberFormatter } from "@mantine/core";
 import classes from "@/pages/Page.module.css";
 import { SettingList, SettingProps } from "@/components/Settings/SettingList.tsx";
 import { getSystemSettings, updateSystemSettings } from "@/utils/api/admin.ts";
-import { openRetryModal } from "@/utils/modal.tsx";
+import { QueryErrorState } from "@/components/QueryErrorState";
+import { parseAPIResponse } from "@/utils/api/response";
+import { getQueryErrorMessage } from "@/utils/errors";
 import { notifications } from "@mantine/notifications";
 import { RecalculateSection } from "../recalculate/RecalculateSection.tsx";
 
@@ -71,18 +73,16 @@ const DYNAMIC_CLIENT_MAX_COUNT_OPTIONS = createCountOptions([
 export const SystemSettingsSection = () => {
   const [settings, setSettings] = useState<Record<string, unknown>>({});
   const [fetching, setFetching] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   const fetchSettings = useCallback(async () => {
     setFetching(true);
+    setLoadError(null);
     try {
-      const res = await getSystemSettings();
-      const data = await res.json();
-      if (data.code !== 200) {
-        throw new Error(data.message || "获取失败");
-      }
-      setSettings(data.data || {});
+      const data = await parseAPIResponse<Record<string, unknown>>(await getSystemSettings());
+      setSettings(data ?? {});
     } catch (error) {
-      openRetryModal("获取系统设置失败", `${error}`, fetchSettings);
+      setLoadError(getQueryErrorMessage(error));
     } finally {
       setFetching(false);
     }
@@ -91,6 +91,12 @@ export const SystemSettingsSection = () => {
   useEffect(() => {
     void fetchSettings();
   }, [fetchSettings]);
+
+  if (loadError) {
+    return (
+      <QueryErrorState title="系统设置加载失败" description={loadError} onRetry={fetchSettings} />
+    );
+  }
 
   const handleChange = async (key: string, value: string | boolean | string[] | null) => {
     let parsedValue: unknown = value;

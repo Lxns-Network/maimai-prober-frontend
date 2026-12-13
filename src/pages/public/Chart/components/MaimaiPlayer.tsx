@@ -1,6 +1,6 @@
-import { useEffect, useCallback, useState } from "react";
-import { Alert, Button, Stack, Text } from "@mantine/core";
-import { usePageContext } from "vike-react/usePageContext";
+import { useEffect, useCallback, useRef, useState } from "react";
+import { QueryErrorState } from "@/components/QueryErrorState";
+import { parseAsString, useQueryStates } from "nuqs";
 import { parseSimaiChart, getAvailableDifficulties } from "@lxns-network/maimai-chart-engine";
 import { ChartCanvas } from "./ChartCanvas";
 import { Controls, PlaybackControls } from "./Controls";
@@ -8,7 +8,8 @@ import { usePreviewAudio } from "../hooks/usePreviewAudio";
 import { useGameStore } from "../stores/useGameStore";
 import { useGameSettingsStore } from "../stores/useGameSettingsStore";
 import { isMaimaiUtageSongId } from "@/utils/score";
-import { selectPreviewDifficulty } from "../utils/previewDifficulty";
+import { previewDifficultyIndex, selectPreviewDifficulty } from "../utils/previewDifficulty";
+import { chartPositionQuery } from "../utils/chartQuery";
 import type { ChartPlayerProps } from "../types";
 async function fetchChartData(chartId: number, signal: AbortSignal): Promise<string> {
   const response = await fetch(`https://assets2.lxns.net/maimai/chart/${chartId}.txt`, { signal });
@@ -74,6 +75,8 @@ function useKeyboardShortcuts() {
   }, [togglePlayback, restartCurrentMeasure, stepMeasure, stepPosition, setHiSpeed, hiSpeed]);
 }
 
+const maimaiQuery = { chart_id: parseAsString, ...chartPositionQuery };
+
 export default function MaimaiPlayer({ children }: ChartPlayerProps) {
   const [error, setError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
@@ -85,10 +88,9 @@ export default function MaimaiPlayer({ children }: ChartPlayerProps) {
   const setAvailableDifficulties = useGameStore((s) => s.setAvailableDifficulties);
   const setSelectedDifficulty = useGameStore((s) => s.setSelectedDifficulty);
   const chartData = useGameStore((s) => s.chartData);
-  const searchParams = usePageContext().urlParsed.search;
-  const chartIdParam = searchParams.chart_id;
-  const difficultyParam = searchParams.difficulty;
-  const beatParam = searchParams.beat;
+  const [{ chart_id: chartIdParam, difficulty: difficultyParam, beat: beatParam }] =
+    useQueryStates(maimaiQuery);
+  const loadedChartId = useRef<number | null>(null);
   const chartId = chartIdParam ? parseInt(chartIdParam) : null;
   const beatValue = Number(beatParam);
   const initialBeat = beatParam && Number.isFinite(beatValue) && beatValue >= 0 ? beatValue : null;
@@ -99,7 +101,16 @@ export default function MaimaiPlayer({ children }: ChartPlayerProps) {
   const loadChart = useCallback(
     async (signal: AbortSignal) => {
       if (!chartId) return;
+      const { selectedDifficulty } = useGameStore.getState();
+      if (
+        loadedChartId.current === chartId &&
+        selectedDifficulty !== null &&
+        difficultyParam === String(previewDifficultyIndex(selectedDifficulty)) &&
+        initialBeat === null
+      )
+        return;
 
+      loadedChartId.current = null;
       setError(null);
       setChartData(null);
       setRawSimaiText("");
@@ -108,13 +119,14 @@ export default function MaimaiPlayer({ children }: ChartPlayerProps) {
         const simai = await fetchChartData(chartId, signal);
         if (signal.aborted) return;
         const available = getAvailableDifficulties(simai);
-        const diffToUse = selectPreviewDifficulty(available, difficultyParam);
+        const diffToUse = selectPreviewDifficulty(available, difficultyParam ?? undefined);
         if (!diffToUse) throw new Error("这首歌没有可预览的谱面。");
         const chart = parseSimaiChart(simai, diffToUse);
         setRawSimaiText(simai);
         setAvailableDifficulties(available);
         setSelectedDifficulty(diffToUse);
         setChartData(chart);
+        loadedChartId.current = chartId;
         setMusicUrl(`https://assets2.lxns.net/maimai/music/${chartId % 10000}.mp3`);
         if (initialBeat !== null) {
           const beats = Math.min(initialBeat, chart.measures * 4);
@@ -155,19 +167,11 @@ export default function MaimaiPlayer({ children }: ChartPlayerProps) {
   return children({
     title: chartData?.title,
     canvas: error ? (
-      <Alert color="red" title="谱面加载失败" role="alert">
-        <Stack gap="sm">
-          <Text size="sm">{error}</Text>
-          <Button
-            variant="outline"
-            color="red"
-            onClick={() => setAttempt((value) => value + 1)}
-            w="fit-content"
-          >
-            重新加载
-          </Button>
-        </Stack>
-      </Alert>
+      <QueryErrorState
+        title="谱面加载失败"
+        description={error}
+        onRetry={() => setAttempt((value) => value + 1)}
+      />
     ) : (
       <ChartCanvas previewAudio={previewAudio} />
     ),

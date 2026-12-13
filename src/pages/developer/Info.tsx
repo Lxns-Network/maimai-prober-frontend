@@ -14,11 +14,11 @@ import {
   TextInput,
   Stack,
   DataList,
-  Alert,
   useComputedColorScheme,
 } from "@mantine/core";
 import { Icon } from "@/components/MdiIcon";
-import { mdiEye, mdiEyeOff, mdiWebOff, mdiQqchat } from "@mdi/js";
+import { mdiEye, mdiEyeOff, mdiQqchat } from "@mdi/js";
+import { QueryErrorState } from "@/components/QueryErrorState";
 import { useDisclosure } from "@mantine/hooks";
 import { IconCheck, IconCopy, IconEdit, IconRefresh } from "@tabler/icons-react";
 import classes from "../Page.module.css";
@@ -33,7 +33,7 @@ import { useEffect } from "react";
 import { navigate } from "vike/client/router";
 
 const DeveloperInfoContent = () => {
-  const { developer, isLoading, error, setData, invalidate } = useDeveloper();
+  const { developer, isLoading, setData, invalidate } = useDeveloper();
   const { mutate: resetApiKey } = useResetDeveloperApiKey();
   const [visible, visibleHandler] = useDisclosure(false);
   const [editModalOpened, editModal] = useDisclosure(false);
@@ -48,20 +48,6 @@ const DeveloperInfoContent = () => {
       onError: (err) => console.error(err),
     });
   };
-
-  if (error) {
-    return (
-      <Alert
-        radius="md"
-        icon={<Icon path={mdiWebOff} />}
-        title={`没有获取到开发者数据`}
-        color="red"
-        mb="md"
-      >
-        <Text size="sm">可能是网络连接已断开，请检查你的网络连接是否正常。</Text>
-      </Alert>
-    );
-  }
 
   return (
     <Stack gap="md">
@@ -217,15 +203,15 @@ const DeveloperInfoContent = () => {
 };
 
 export default function DeveloperInfo() {
-  const { developer, isLoading } = useDeveloper();
+  const { developer, isLoading, error, refetch } = useDeveloper();
 
   useEffect(() => {
-    if (isLoading) return;
+    if (isLoading || error) return;
 
     if (!developer || !developer.api_key) {
       navigate("/developer/apply", { overwriteLastHistoryEntry: true });
     }
-  }, [isLoading, developer]);
+  }, [isLoading, error, developer]);
 
   return (
     <Page
@@ -234,7 +220,16 @@ export default function DeveloperInfo() {
         description: "查看你的 maimai DX 查分器开发者信息",
       }}
       tabs={[
-        { id: "info", name: "基本信息", children: <DeveloperInfoContent /> },
+        {
+          id: "info",
+          name: "基本信息",
+          children:
+            error && !developer ? (
+              <QueryErrorState title="开发者信息加载失败" description={error} onRetry={refetch} />
+            ) : (
+              <DeveloperInfoContent />
+            ),
+        },
         { id: "usage", name: "API 用量", children: <DeveloperUsageSection /> },
       ]}
     />

@@ -6,7 +6,7 @@ import { queryKeys } from "./queryKeys.ts";
 export const usePlayerHeatmap = (game: Game) => {
   const { player } = usePlayer(game);
 
-  const { data, error, isLoading } = useQuery<Record<string, number>>({
+  const { data, error, isLoading, refetch } = useQuery<Record<string, number>>({
     queryKey: queryKeys.player.heatmap(game),
     enabled: !!player,
     staleTime: 5 * 60 * 1000,
@@ -16,5 +16,6 @@ export const usePlayerHeatmap = (game: Game) => {
     heatmap: data,
     isLoading,
     error,
+    refetch,
   };
 };

@@ -2,11 +2,10 @@ import { PageProps } from "./Page.tsx";
 import { Scroller, Tabs } from "@mantine/core";
 import { useEffect, useRef } from "react";
 import classes from "./PageTabs.module.css";
-import { usePageContext } from "vike-react/usePageContext";
-import { navigate } from "vike/client/router";
+import { useQueryState } from "nuqs";
 
 export const PageTabs = (props: PageProps) => {
-  const requestedTab = usePageContext().urlParsed.search.tab;
+  const [requestedTab, setTab] = useQueryState("tab");
   const activeTab = props.tabs?.find((tab) => tab.id === requestedTab)?.id ?? props.tabs?.[0]?.id;
   const wrapperRef = useRef<HTMLDivElement>(null);
 
@@ -31,12 +30,7 @@ export const PageTabs = (props: PageProps) => {
       radius="md"
       onChange={(tab) => {
         if (!tab || tab === activeTab) return;
-        const url = new URL(window.location.href);
-        url.searchParams.set("tab", tab);
-        void navigate(`${url.pathname}${url.search}${url.hash}`, {
-          overwriteLastHistoryEntry: true,
-          keepScrollPosition: true,
-        });
+        void setTab(tab);
       }}
     >
       <div ref={wrapperRef} className={classes.tabsWrapper}>

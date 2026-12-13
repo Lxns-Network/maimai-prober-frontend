@@ -268,13 +268,7 @@ const RatingTrendChart = ({ trend }: { trend: ChunithmRatingTrendProps[] }) => {
 
 export const ChunithmRatingTrend = ({ trend }: { trend: ChunithmRatingTrendProps[] | null }) => {
   if (!trend || trend.length < 2) {
-    return (
-      <EmptyState
-        icon={<IconDatabaseOff size={64} stroke={1.5} />}
-        title="历史记录不足，无法生成图表"
-        py={0}
-      />
-    );
+    return <EmptyState icon={IconDatabaseOff} title="历史记录不足，无法生成图表" py={0} />;
   }
 
   return (

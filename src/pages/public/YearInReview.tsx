@@ -14,17 +14,11 @@ import {
   Box,
   Loader,
   TextInput,
-  Alert,
   Image,
 } from "@mantine/core";
-import {
-  IconAlertCircle,
-  IconArrowDown,
-  IconArrowRight,
-  IconPhotoOff,
-  IconShare,
-} from "@tabler/icons-react";
+import { IconArrowDown, IconArrowRight, IconPhotoOff, IconShare } from "@tabler/icons-react";
 import { Footer } from "../../components/Shell/Footer/Footer";
+import { QueryErrorState } from "@/components/QueryErrorState";
 import classes from "./YearInReview.module.css";
 import { ASSET_URL } from "@/main";
 import { YearSummarySection } from "@/components/YearInReview/YearSummarySection.tsx";
@@ -304,7 +298,13 @@ export default function YearInReview() {
   const shareToken = getShareTokenFromUrl() || pageContext.routeParams?.["*"];
   const [agree, setAgree] = useState(false);
 
-  const { data, isLoading, error } = useYearInReview(game, year, shareToken, agree);
+  const { data, isLoading, error, refetch } = useYearInReview(game, year, shareToken, agree);
+  const missingDataMessage =
+    error?.message === "player not found"
+      ? "未找到对应的玩家数据，请先同步游戏数据。"
+      : error?.message === "score not found"
+        ? `您在 ${year} 年内没有上传过谱面成绩。`
+        : null;
   const [shareLink, setShareLink] = useState("");
   const clipboard = useClipboard({ timeout: 500 });
   const theme = useMantineTheme();
@@ -504,23 +504,13 @@ ${url}`);
                 )}
               </Group>
             ) : (
-              <Alert
-                variant="light"
-                icon={<IconAlertCircle />}
-                title="数据加载失败"
-                color="red"
-                mt={50}
-              >
-                {(() => {
-                  if (error.message === "player not found") {
-                    return "未找到对应的玩家数据，请先同步游戏数据。";
-                  }
-                  if (error.message === "score not found") {
-                    return `您在 ${year} 年内没有上传过谱面成绩。`;
-                  }
-                  return error.message;
-                })()}
-              </Alert>
+              <Box mt={50}>
+                <QueryErrorState
+                  title="数据加载失败"
+                  description={missingDataMessage ?? error}
+                  onRetry={missingDataMessage ? undefined : refetch}
+                />
+              </Box>
             )}
           </Container>
         )}

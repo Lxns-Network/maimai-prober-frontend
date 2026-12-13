@@ -12,7 +12,7 @@ export const usePlayerCollections = ({
   game: Game;
   type: "trophies" | "icons" | "plates" | "frames" | "characters";
 }) => {
-  const { data, error, isLoading } = useQuery<CollectionProps[]>({
+  const { data, error, isLoading, refetch } = useQuery<CollectionProps[]>({
     queryKey: queryKeys.player.collections(game, type),
   });
 
@@ -20,5 +20,6 @@ export const usePlayerCollections = ({
     collections: data ?? emptyCollections,
     isLoading,
     error,
+    refetch,
   };
 };

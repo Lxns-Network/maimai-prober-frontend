@@ -3,7 +3,6 @@ import {
   Alert,
   AspectRatio,
   Box,
-  Button,
   Card,
   Flex,
   LoadingOverlay,
@@ -11,8 +10,8 @@ import {
   Text,
   UnstyledButton,
 } from "@mantine/core";
-import { usePageContext } from "vike-react/usePageContext";
-import { navigate } from "vike/client/router";
+import { parseAsString, useQueryStates } from "nuqs";
+import { QueryErrorState } from "@/components/QueryErrorState";
 import useSongListStore from "@/hooks/useSongListStore";
 import useChunithmChartSettingsStore from "@/hooks/useChunithmChartSettingsStore";
 import useOverlayNavigationStore from "@/hooks/useOverlayNavigationStore";
@@ -24,7 +23,7 @@ import { Controls } from "../chunithm/components/Controls";
 import { PlaySettings } from "../chunithm/components/PlaySettings";
 import { FpsDisplay } from "../chunithm/components/FpsDisplay";
 import { isChartControlTarget } from "../chunithm/input/browserControls";
-import { selectChunithmChartDifficulty } from "../chunithm/assets/urls";
+import { chartPositionQuery, startAtDifficulty } from "../utils/chartQuery";
 import { useChartAssets } from "../chunithm/hooks/useChartAssets";
 import { useGameStore } from "../stores/useGameStore";
 import { PlaybackButtons } from "./Controls/PlaybackButtons";
@@ -70,8 +69,8 @@ function Timeline({
   );
 }
 
-function optionalNumber(value: string | undefined, name: string, integer = false) {
-  if (value === undefined) return null;
+function optionalNumber(value: string | null, name: string, integer = false) {
+  if (value === null) return null;
   const number = Number(value);
   if (
     !value.trim() ||
@@ -96,6 +95,7 @@ type PreviewProps = {
 };
 
 function Preview({ onRetry, children, ...options }: PreviewProps & ChartPlayerProps) {
+  const [, setPosition] = useQueryStates(chartPositionQuery);
   const resolution = useChunithmChartSettingsStore((state) => state.resolution);
   const bindings = useChunithmChartSettingsStore((state) => state.keyBindings);
   const preview = useChartPreview({ ...options, resolution });
@@ -197,14 +197,7 @@ function Preview({ onRetry, children, ...options }: PreviewProps & ChartPlayerPr
           <LoadingOverlay visible={preview.status === "loading"} zIndex={1} />
         </Box>
         {preview.error && (
-          <Alert color="red" title="谱面加载失败" role="alert">
-            <Stack gap="sm">
-              <Text size="sm">{preview.error}</Text>
-              <Button variant="outline" color="red" onClick={onRetry} w="fit-content">
-                重新加载
-              </Button>
-            </Stack>
-          </Alert>
+          <QueryErrorState title="谱面加载失败" description={preview.error} onRetry={onRetry} />
         )}
         {preview.stage.error && (
           <Alert color="yellow" title="背景加载失败">
@@ -235,9 +228,11 @@ function Preview({ onRetry, children, ...options }: PreviewProps & ChartPlayerPr
                     c={selected ? "white" : color}
                     onClick={() => {
                       if (!selected || preview.changingDifficulty)
-                        void navigate(selectChunithmChartDifficulty(window.location.href, index), {
-                          overwriteLastHistoryEntry:
-                            useOverlayNavigationStore.getState().returnLabel !== null,
+                        void setPosition(startAtDifficulty(index), {
+                          history:
+                            useOverlayNavigationStore.getState().returnLabel !== null
+                              ? "replace"
+                              : "push",
                         });
                     }}
                   >
@@ -310,13 +305,22 @@ function Preview({ onRetry, children, ...options }: PreviewProps & ChartPlayerPr
         : { device: preview.inputDevice, playing: preview.playing },
   });
 }
+const chunithmQuery = {
+  ...chartPositionQuery,
+  chart_id: parseAsString,
+  speedRow: parseAsString,
+  music: parseAsString,
+  jacket: parseAsString,
+  assets: parseAsString,
+};
+
 export default function ChunithmPlayer({ children }: ChartPlayerProps) {
-  const search = usePageContext().urlParsed.search;
+  const [search] = useQueryStates(chunithmQuery);
   const [attempt, setAttempt] = useState(0);
   let parameters: Omit<PreviewProps, "onRetry" | "assetBase" | "stageBase"> | null = null;
   let error: string | null = null;
   try {
-    if (search.chart_id !== undefined) {
+    if (search.chart_id !== null) {
       const musicId = optionalNumber(search.chart_id, "chart_id", true)!;
       parameters = {
         musicId,
@@ -330,7 +334,11 @@ export default function ChunithmPlayer({ children }: ChartPlayerProps) {
   } catch (cause) {
     error = cause instanceof Error ? cause.message : String(cause);
   }
-  const assets = useChartAssets(window.location.href, search.assets, parameters !== null);
+  const assets = useChartAssets(
+    window.location.href,
+    search.assets ?? undefined,
+    parameters !== null,
+  );
   if (parameters && assets.data)
     return (
       <Preview
@@ -351,28 +359,19 @@ export default function ChunithmPlayer({ children }: ChartPlayerProps) {
       />
     );
   return children({
-    canvas:
-      error || assets.error ? (
-        <Alert color="red" title="无法加载谱面" role="alert">
-          <Stack gap="sm">
-            <Text size="sm">{error ?? assets.error?.message}</Text>
-            {!error && (
-              <Button
-                variant="outline"
-                color="red"
-                onClick={() => void assets.refetch()}
-                w="fit-content"
-              >
-                重新加载
-              </Button>
-            )}
-          </Stack>
-        </Alert>
-      ) : parameters ? (
-        <AspectRatio ratio={16 / 9} pos="relative">
-          <LoadingOverlay visible zIndex={1} />
-        </AspectRatio>
-      ) : null,
+    canvas: error ? (
+      <QueryErrorState title="无法加载谱面" description={error} />
+    ) : assets.error ? (
+      <QueryErrorState
+        title="无法加载谱面"
+        description={assets.error.message}
+        onRetry={assets.refetch}
+      />
+    ) : parameters ? (
+      <AspectRatio ratio={16 / 9} pos="relative">
+        <LoadingOverlay visible zIndex={1} />
+      </AspectRatio>
+    ) : null,
     controls: null,
     playbackControls: () => null,
     restartLabel: "重新播放",

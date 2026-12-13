@@ -19,12 +19,12 @@ import {
   IconArrowLeft,
   IconLock,
   IconLockOpen,
-  IconDatabaseOff,
+  IconMusic,
   IconAdjustmentsHorizontal,
 } from "@tabler/icons-react";
-import { navigate } from "vike/client/router";
-import { usePageContext } from "vike-react/usePageContext";
+import { useQueryStates } from "nuqs";
 import useGame from "@/hooks/useGame";
+import { chartQuery } from "@/utils/gameQuery";
 import { EmptyState } from "@/components/EmptyState";
 import { useGameStore } from "./Chart/stores/useGameStore";
 import type { ChartPlayerParts } from "./Chart/types";
@@ -291,7 +291,7 @@ function ChartContent({
         </Group>
 
         {!canvas ? (
-          <EmptyState icon={<IconDatabaseOff size={32} />} title="请选择谱面开始预览">
+          <EmptyState icon={IconMusic} title="请选择谱面开始预览">
             <Button component="a" href={`/songs?game=${game}`} variant="light">
               浏览曲目
             </Button>
@@ -358,33 +358,24 @@ function ChartContent({
 }
 
 export default function Chart() {
-  const search = usePageContext().urlParsed.search;
-  const [activeGame, setGame] = useGame();
-  const game = search.game === "chunithm" || search.game === "maimai" ? search.game : activeGame;
+  const [{ game, chart_id: chartId }, setQuery] = useQueryStates(chartQuery);
+  const [activeGame, setGame] = useGame({ getInitialValueInEffect: false });
   const setIsFullscreen = useGameStore((state) => state.setIsFullscreen);
-  const hasUrlGame = search.game === "chunithm" || search.game === "maimai";
   useEffect(() => {
-    if (hasUrlGame) {
-      if (activeGame !== game) setGame(game);
-      return;
-    }
-    const url = new URL(window.location.href);
-    const stored = localStorage.getItem("game");
-    const selected =
-      stored === '"chunithm"' ? "chunithm" : stored === '"maimai"' ? "maimai" : activeGame;
-    // 中二谱面预览上线前分享的谱面链接不带 game 参数，只可能指向舞萌谱面。
-    url.searchParams.set("game", search.chart_id ? "maimai" : selected);
-    void navigate(`${url.pathname}${url.search}${url.hash}`, { overwriteLastHistoryEntry: true });
-  }, [activeGame, game, hasUrlGame, search.chart_id, setGame]);
+    if (!game) {
+      // 中二谱面预览上线前分享的谱面链接不带 game 参数，只可能指向舞萌谱面。
+      void setQuery({ game: chartId ? "maimai" : activeGame });
+    } else if (activeGame !== game) setGame(game);
+  }, [activeGame, game, chartId, setGame, setQuery]);
   useEffect(() => () => setIsFullscreen(false), [game, setIsFullscreen]);
-  if (!hasUrlGame)
+  if (!game)
     return (
       <Center py="xl">
         <Loader />
       </Center>
     );
   const renderPlayer = (parts: ChartPlayerParts) => <ChartContent {...parts} game={game} />;
-  if (!search.chart_id && !(import.meta.env.DEV && game === "maimai"))
+  if (!chartId && !(import.meta.env.DEV && game === "maimai"))
     return renderPlayer({
       canvas: null,
       controls: null,

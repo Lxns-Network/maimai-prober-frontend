@@ -1,7 +1,16 @@
-import { Badge, Group, Indicator, Text } from "@mantine/core";
+import { Badge, Group, Indicator, Skeleton, Text } from "@mantine/core";
 import React from "react";
 import classes from "./Navbar.module.css";
 import { navigate } from "vike/client/router";
+
+export function NavbarButtonSkeleton({ avatar = false }: { avatar?: boolean }) {
+  return (
+    <Group h={44} px="sm" aria-hidden>
+      <Skeleton h={24} w={24} circle={avatar} radius="sm" />
+      <Skeleton h={14} w={avatar ? 96 : 72} />
+    </Group>
+  );
+}
 
 interface NavbarButtonProps {
   label: string;

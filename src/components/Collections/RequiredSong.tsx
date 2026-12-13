@@ -1,3 +1,4 @@
+import { songUrl } from "@/utils/gameQuery";
 import React, { useMemo, useRef } from "react";
 import { useHistoryState } from "@/hooks/useHistoryState";
 import { useElementSize, useMediaQuery } from "@mantine/hooks";
@@ -34,6 +35,7 @@ import { Link } from "@/components/Link";
 import useFixedGame from "@/hooks/useFixedGame.ts";
 import { Game } from "@/types/game";
 import { ResponsivePagination } from "@/components/ResponsivePagination.tsx";
+import { scrollToShellAnchor } from "@/components/Shell/ShellViewportContext";
 
 const RequiredSongRingProgress = ({ collection }: { collection: CollectionProps }) => {
   if (!collection || !collection.required) {
@@ -154,7 +156,7 @@ export const RequiredSong = ({
 
   const handlePageChange = (newPage: number) => {
     setSelection({ difficulty, page: newPage });
-    topRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    scrollToShellAnchor(topRef.current);
   };
 
   return (
@@ -353,7 +355,7 @@ export const RequiredSong = ({
                 fw={500}
                 lineClamp={1}
                 component={Link}
-                to={`/songs?game=${game}&song_id=${record.id}`}
+                to={songUrl(game, record.id)}
                 style={{
                   color: "var(--mantine-color-text)",
                 }}

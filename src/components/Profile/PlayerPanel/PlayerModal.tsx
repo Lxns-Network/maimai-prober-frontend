@@ -20,6 +20,8 @@ import {
 import { openRetryModal } from "@/utils/modal.tsx";
 import { useUpdatePlayerData } from "@/hooks/mutations/usePlayerMutations.ts";
 import { usePlayerRatingTrend } from "@/hooks/queries/usePlayerRatingTrend.ts";
+import { QueryErrorState } from "@/components/QueryErrorState";
+import { isMissingScore } from "@/utils/errors";
 import { useActiveResourceVersion, useSiteConfig } from "@/hooks/queries/useSiteConfig.ts";
 import { MaimaiPlayerContent } from "./maimai/PlayerContent.tsx";
 import classes from "./PlayerModal.module.css";
@@ -179,7 +181,12 @@ export const PlayerModal = ({ game, player, opened, onClose }: ModalProps) => {
       : opened && !isSiteConfigLoading
         ? availableVersions[0].version
         : 0;
-  const { trend, isLoading: fetching } = usePlayerRatingTrend(game, opened ? version : 0);
+  const {
+    trend,
+    isLoading: fetching,
+    error,
+    refetch,
+  } = usePlayerRatingTrend(game, opened ? version : 0);
   const combobox = useCombobox({
     onDropdownClose: () => combobox.resetSelectedOption(),
   });
@@ -342,6 +349,8 @@ export const PlayerModal = ({ game, player, opened, onClose }: ModalProps) => {
                   <Center>
                     <Loader />
                   </Center>
+                ) : error && !trend.length && !isMissingScore(error) ? (
+                  <QueryErrorState title="历史记录加载失败" description={error} onRetry={refetch} />
                 ) : (
                   <>
                     {game === "maimai" && (

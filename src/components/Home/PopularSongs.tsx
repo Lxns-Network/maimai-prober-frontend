@@ -1,3 +1,4 @@
+import { songUrl } from "@/utils/gameQuery";
 import { Avatar, Badge, Center, Group, Skeleton, Stack, Text, ThemeIcon } from "@mantine/core";
 import { IconCrown, IconPhotoOff, IconTrendingDown, IconTrendingUp } from "@tabler/icons-react";
 import clsx from "clsx";
@@ -43,7 +44,7 @@ function SongRow({ game, song }: { game: Game; song: PopularSong }) {
   return (
     <li className={classes.item}>
       <Link
-        to={`/songs?game=${game}&song_id=${song.id}`}
+        to={songUrl(game, song.id)}
         className={clsx(
           classes.itemLink,
           rank === 1 && classes.rank1,
