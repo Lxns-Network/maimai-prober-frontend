@@ -16,7 +16,7 @@ import {
 import { useEffect, useState } from "react";
 import { TransformedValues, useForm } from "@mantine/form";
 
-import { MaimaiDifficultiesProps } from "@/utils/api/song/maimai.ts";
+import type { MaimaiDifficultiesProps, MaimaiDifficultyProps } from "@/utils/api/song/maimai.ts";
 import { openConfirmModal, openRetryModal } from "@/utils/modal.tsx";
 import { DatesProvider, DateTimePicker } from "@mantine/dates";
 import { notifications } from "@mantine/notifications";
@@ -126,15 +126,16 @@ export const MaimaiCreateScoreContent = ({ score, onSubmit, onClose }: CreateSco
   };
 
   const song = form.values.id ? songList.find(form.values.id) : null;
-  const filterReleased = <T extends { version: number }>(items: T[]) =>
+  const filterReleased = (items: MaimaiDifficultyProps[] = []) =>
     nextVersion === null ? items : items.filter((item) => item.version < nextVersion);
-  const standardDifficulties = song ? filterReleased(song.difficulties.standard) : [];
-  const dxDifficulties = song ? filterReleased(song.difficulties.dx) : [];
-  const utageDifficulties = song ? filterReleased(song.difficulties.utage) : [];
-  const difficulties =
-    song && form.values.type
-      ? filterReleased(song.difficulties[form.values.type as keyof MaimaiDifficultiesProps])
-      : null;
+  const released = {
+    standard: filterReleased(song?.difficulties.standard),
+    dx: filterReleased(song?.difficulties.dx),
+    utage: filterReleased(song?.difficulties.utage),
+  };
+  const difficulties = form.values.type
+    ? released[form.values.type as keyof MaimaiDifficultiesProps]
+    : null;
   const { setValues, reset } = form;
 
   useEffect(() => {
@@ -206,22 +207,13 @@ export const MaimaiCreateScoreContent = ({ score, onSubmit, onClose }: CreateSco
               }}
             >
               <Group>
-                <Chip
-                  size="xs"
-                  value="standard"
-                  disabled={!song || standardDifficulties.length === 0}
-                >
+                <Chip size="xs" value="standard" disabled={released.standard.length === 0}>
                   标准
                 </Chip>
-                <Chip
-                  size="xs"
-                  value="dx"
-                  color="orange"
-                  disabled={!song || dxDifficulties.length === 0}
-                >
+                <Chip size="xs" value="dx" color="orange" disabled={released.dx.length === 0}>
                   DX
                 </Chip>
-                {song && isMaimaiUtageSongId(song.id) && utageDifficulties.length > 0 && (
+                {song && isMaimaiUtageSongId(song.id) && released.utage.length > 0 && (
                   <Chip size="xs" value="utage" color="rgb(234,61,232)">
                     U·TA·GE
                   </Chip>

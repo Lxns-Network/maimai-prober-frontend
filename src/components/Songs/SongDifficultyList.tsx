@@ -128,7 +128,7 @@ export const SongDifficultyList = ({ song, scores, setScores, style }: SongDiffi
           ? difficultyType
           : types.find((t) => (maimaiDiffs[t]?.length ?? 0) > 0);
       return {
-        difficulties: type ? maimaiDiffs[type].slice().reverse() : [],
+        difficulties: type ? (maimaiDiffs[type]?.slice().reverse() ?? []) : [],
         effectiveType: type,
       };
     }

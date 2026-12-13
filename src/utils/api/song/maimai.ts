@@ -34,7 +34,7 @@ export type MaimaiNotesProps = MaimaiNoteCounts | MaimaiBuddyNotes;
 export interface MaimaiDifficultiesProps {
   dx: MaimaiDifficultyProps[];
   standard: MaimaiDifficultyProps[];
-  utage: MaimaiDifficultyProps[];
+  utage?: MaimaiDifficultyProps[];
 }
 
 export interface MaimaiSongProps {
@@ -86,7 +86,7 @@ export class MaimaiSongList {
   getDifficulty(song: MaimaiSongProps, type: string, level_index: number) {
     try {
       if (isUtage(type)) {
-        return song.difficulties.utage[level_index];
+        return song.difficulties.utage?.[level_index] ?? null;
       } else if (type === "standard") {
         return song.difficulties.standard[level_index];
       } else {
