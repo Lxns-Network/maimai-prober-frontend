@@ -82,7 +82,9 @@ export async function readController(
   transport: ControllerTransport,
   signal: AbortSignal,
   onInput: ControllerInput,
-  onConnection: (connection: { name: string; writeLights: ControllerLightWriter } | null) => void,
+  onConnection: (
+    connection: { name: string; writeLights: ControllerLightWriter | null } | null,
+  ) => void,
 ) {
   if (signal.aborted) return;
   const device = await (transport === "usb" ? requestUsbController : requestHidController)(signal);
@@ -95,7 +97,7 @@ export async function readController(
       lifetime.abort();
     }
   }
-  const lights = createLightOutput(device.sendLights, fail);
+  const lights = device.sendLights ? createLightOutput(device.sendLights, fail) : null;
   const stop = () => lifetime.abort();
   try {
     if (signal.aborted) return;
@@ -106,9 +108,11 @@ export async function readController(
     device.listen(lifetime.signal, createAirDebounce(lifetime.signal, onInput), fail);
     onConnection({
       name: device.name,
-      writeLights: (rgb) => {
-        if (!lifetime.signal.aborted) lights.write(rgb);
-      },
+      writeLights: lights
+        ? (rgb) => {
+            if (!lifetime.signal.aborted) lights.write(rgb);
+          }
+        : null,
     });
     await ended;
     if (failure !== undefined) throw failure;
@@ -117,7 +121,7 @@ export async function readController(
     stop();
     try {
       onConnection(null);
-      await lights.close();
+      await lights?.close();
     } finally {
       await device.close();
     }

@@ -10,21 +10,23 @@ export const tasollerPlusAdapter: WebUsbControllerAdapter = {
   configuration: 1,
   interfaceNumber: 0,
   inputEndpoint: 4,
-  outputEndpoint: 3,
   transferLength: 36,
-  encodeLights(rgb, report = new Uint8Array(114)) {
-    report.fill(0);
-    report[0] = 0x44;
-    report[1] = 0x4c;
-    report[2] = 0x02;
-    if (rgb) {
-      for (let source = 0, target = 93; target >= 3; source += 3, target -= 3) {
-        report[target] = rgb[source];
-        report[target + 1] = rgb[source + 1];
-        report[target + 2] = rgb[source + 2];
+  lights: {
+    endpoint: 3,
+    encode(rgb, report = new Uint8Array(114)) {
+      report.fill(0);
+      report[0] = 0x44;
+      report[1] = 0x4c;
+      report[2] = 0x02;
+      if (rgb) {
+        for (let source = 0, target = 93; target >= 3; source += 3, target -= 3) {
+          report[target] = rgb[source];
+          report[target + 1] = rgb[source + 1];
+          report[target + 2] = rgb[source + 2];
+        }
       }
-    }
-    return report;
+      return report;
+    },
   },
   createDecoder() {
     return (data) => {

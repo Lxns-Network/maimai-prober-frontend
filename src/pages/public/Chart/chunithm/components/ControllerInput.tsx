@@ -28,7 +28,7 @@ const airLevels = [
   { label: "高", mask: 0b110000 },
 ] as const;
 const controllerOptions = [
-  { transport: "usb", label: "TASOLLER / TASOLLER Plus" },
+  { transport: "usb", label: "TASOLLER / TASOLLER Plus / 大四" },
   { transport: "hid", label: "Chu Pico" },
 ] as const;
 
