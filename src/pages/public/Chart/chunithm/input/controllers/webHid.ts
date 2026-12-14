@@ -5,20 +5,32 @@ import {
   findChuPicoInterfaces,
   sendChuPicoLights,
 } from "./adapters/chuPico";
-
 import { decodeYubideck, yubideckFilter, yubideckName } from "./adapters/yubideck";
+
+function hasUnnumberedInput({ inputReports, children }: HIDCollectionInfo): boolean {
+  return (
+    (inputReports?.some(({ reportId }) => reportId === 0) ?? false) ||
+    (children?.some(hasUnnumberedInput) ?? false)
+  );
+}
 
 export async function requestHidController(signal: AbortSignal): Promise<ControllerDevice | null> {
   const devices = await navigator.hid.requestDevice({
     filters: [...chuPicoFilters, yubideckFilter],
   });
   if (signal.aborted || !devices.length) return null;
-  const yubideck = devices.find(
-    (device) =>
-      device.vendorId === yubideckFilter.vendorId &&
-      device.productId === yubideckFilter.productId &&
-      device.collections.some(({ inputReports }) => inputReports?.length),
+  const yubideckDevices = devices.filter(
+    ({ vendorId, productId }) =>
+      vendorId === yubideckFilter.vendorId && productId === yubideckFilter.productId,
   );
+  const yubideckInputs = yubideckDevices.filter(({ collections }) =>
+    collections.some(hasUnnumberedInput),
+  );
+  if (yubideckDevices.length && !yubideckInputs.length)
+    throw new Error("未找到大四手台的 WebHID 输入接口");
+  if (yubideckInputs.length > 1)
+    throw new Error("检测到多个大四手台输入接口，无法确定要连接的接口");
+  const [yubideck] = yubideckInputs;
   const { input, lights } = yubideck
     ? { input: yubideck, lights: undefined }
     : findChuPicoInterfaces(devices);
@@ -44,6 +56,7 @@ export async function requestHidController(signal: AbortSignal): Promise<Control
       input.addEventListener(
         "inputreport",
         ({ reportId, data, timeStamp }) => {
+          if (yubideck && reportId !== 0) return;
           try {
             const sample = yubideck
               ? decodeYubideck(reportId, data)

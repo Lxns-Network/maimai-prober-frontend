@@ -7,10 +7,13 @@ const PRESSURE_THRESHOLD = 40;
 export const yubideckFilter = { vendorId: 0x1973, productId: 0x2001 };
 export const yubideckName = "大四 (YubiDeck)";
 
+/**
+ * Firmware 3.0 was verified in #124 with report ID 0 and 45 payload bytes.
+ * WebHID supplies the ID separately; prepending it shifts the sensor offsets.
+ * @throws If the report does not match that verified format.
+ */
 export function decodeYubideck(reportId: number, data: DataView): SurfaceSample {
-  // Trial path: accept only an unnumbered report with the documented USB layout.
-  // WebHID exposes the report ID separately; a numbered report needs hardware verification.
-  if (reportId !== 0 || (data.byteLength !== 45 && data.byteLength !== 46))
+  if (reportId !== 0 || data.byteLength !== 45)
     throw new Error(`暂不支持此大四输入报告（ID: ${reportId}，长度: ${data.byteLength}）`);
 
   // Each lane sends upper then lower, left to right. Ignore buttons and card data.
