@@ -1,13 +1,8 @@
 import type { ControllerDevice, WebUsbControllerAdapter } from "./adapter";
 import { tasollerAdapter } from "./adapters/tasoller";
 import { tasollerPlusAdapter } from "./adapters/tasollerPlus";
-import { yubideckAdapter } from "./adapters/yubideck";
 
-const adapters: readonly WebUsbControllerAdapter[] = [
-  tasollerAdapter,
-  tasollerPlusAdapter,
-  yubideckAdapter,
-];
+const adapters: readonly WebUsbControllerAdapter[] = [tasollerAdapter, tasollerPlusAdapter];
 
 export async function requestUsbController(signal: AbortSignal): Promise<ControllerDevice | null> {
   let device: USBDevice;

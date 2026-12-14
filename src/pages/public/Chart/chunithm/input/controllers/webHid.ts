@@ -6,13 +6,26 @@ import {
   sendChuPicoLights,
 } from "./adapters/chuPico";
 
+import { decodeYubideck, yubideckFilter, yubideckName } from "./adapters/yubideck";
+
 export async function requestHidController(signal: AbortSignal): Promise<ControllerDevice | null> {
-  const devices = await navigator.hid.requestDevice({ filters: chuPicoFilters });
+  const devices = await navigator.hid.requestDevice({
+    filters: [...chuPicoFilters, yubideckFilter],
+  });
   if (signal.aborted || !devices.length) return null;
-  const { input, lights } = findChuPicoInterfaces(devices);
+  const yubideck = devices.find(
+    (device) =>
+      device.vendorId === yubideckFilter.vendorId &&
+      device.productId === yubideckFilter.productId &&
+      device.collections.some(({ inputReports }) => inputReports?.length),
+  );
+  const { input, lights } = yubideck
+    ? { input: yubideck, lights: undefined }
+    : findChuPicoInterfaces(devices);
+  const name = yubideck ? yubideckName : "Chu Pico";
   async function close() {
     try {
-      if (lights !== input && lights.opened) await lights.close();
+      if (lights && lights !== input && lights.opened) await lights.close();
     } finally {
       if (input.opened) await input.close();
     }
@@ -20,19 +33,21 @@ export async function requestHidController(signal: AbortSignal): Promise<Control
   try {
     await input.open();
     signal.throwIfAborted();
-    if (lights !== input) await lights.open();
+    if (lights && lights !== input) await lights.open();
   } catch (error) {
     await close();
     throw error;
   }
   return {
-    name: "Chu Pico",
+    name,
     listen(signal, onInput, onError) {
       input.addEventListener(
         "inputreport",
         ({ reportId, data, timeStamp }) => {
           try {
-            const sample = decodeChuPico(reportId, data);
+            const sample = yubideck
+              ? decodeYubideck(reportId, data)
+              : decodeChuPico(reportId, data);
             if (sample) onInput(sample, timeStamp);
           } catch (error) {
             onError(error);
@@ -43,12 +58,12 @@ export async function requestHidController(signal: AbortSignal): Promise<Control
       navigator.hid.addEventListener(
         "disconnect",
         ({ device }) => {
-          if (device === input || device === lights) onError(new Error("Chu Pico 已断开连接"));
+          if (device === input || device === lights) onError(new Error(`${name} 已断开连接`));
         },
         { signal },
       );
     },
-    sendLights: (rgb) => sendChuPicoLights(lights, rgb),
+    ...(lights && { sendLights: (rgb: Uint8Array<ArrayBuffer>) => sendChuPicoLights(lights, rgb) }),
     close,
   };
 }
