@@ -8,6 +8,7 @@ import {
   Divider,
   Flex,
   Group,
+  Image,
   Loader,
   Menu,
   NumberFormatter,
@@ -21,14 +22,12 @@ import {
 import { Game } from "@/types/game";
 import { ASSET_URL } from "@/main";
 import {
-  IconDoorEnter,
   IconDots,
   IconFlag2Filled,
   IconHeart,
   IconHeartFilled,
   IconMenu2,
   IconMessage,
-  IconMessageOff,
   IconTrash,
 } from "@tabler/icons-react";
 import { EmptyState } from "@/components/EmptyState.tsx";
@@ -461,7 +460,7 @@ export const ChartComment = ({
           <QueryErrorState title="评论加载失败" description={error} onRetry={invalidate} />
         ) : comments.length === 0 ? (
           <EmptyState
-            icon={isLoggedOut ? IconDoorEnter : IconMessageOff}
+            icon={<Image src="/empty.webp" alt="" w={240} />}
             title={isLoggedOut ? "请登录后查看玩家评论" : "还没有人发表看法呢~"}
             py={0}
           />

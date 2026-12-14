@@ -24,6 +24,12 @@
   }
 }
 
+a.cardDetailsTrigger {
+  @mixin hover {
+    background-color: var(--mantine-color-default-hover);
+  }
+}
+
 .cardActions {
   position: absolute;
   top: var(--mantine-spacing-md);

@@ -1,9 +1,9 @@
-import type { ReactNode } from "react";
+import { isValidElement, type ReactElement, type ReactNode } from "react";
 import { Flex, type FlexProps, Text } from "@mantine/core";
 import type { Icon } from "@tabler/icons-react";
 
 export interface EmptyStateProps extends Omit<FlexProps, "title"> {
-  icon: Icon;
+  icon: Icon | ReactElement;
   iconSize?: number;
   title: ReactNode;
   children?: ReactNode;
@@ -18,7 +18,11 @@ export function EmptyState({
 }: EmptyStateProps) {
   return (
     <Flex gap="xs" align="center" direction="column" c="dimmed" py="xl" {...others}>
-      <StateIcon size={iconSize} stroke={1.5} aria-hidden="true" />
+      {isValidElement(StateIcon) ? (
+        StateIcon
+      ) : (
+        <StateIcon size={iconSize} stroke={1.5} aria-hidden="true" />
+      )}
       <Text fz="sm" ta="center">
         {title}
       </Text>

@@ -35,7 +35,7 @@ const Side = ({
       maw="100%"
       align={mirrored ? "flex-end" : "flex-start"}
     >
-      {profile && <RatingBadge game={game} rating={profile.rating} numberOnly />}
+      {profile && <RatingBadge game={game} rating={profile.rating} />}
       <Text size="sm" fw={600} lh={1.2} truncate="end" maw="100%" title={profile?.name}>
         {profile?.name ?? "—"}
       </Text>

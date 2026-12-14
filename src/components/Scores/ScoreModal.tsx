@@ -12,6 +12,7 @@ import {
   Group,
   Modal,
   ScrollArea,
+  SegmentedControl,
   Space,
   Stack,
   Text,
@@ -115,6 +116,7 @@ export const ScoreModal = ({ game, score, opened, onClose, readOnly = false }: S
   });
 
   const [minRank, setMinRank] = useState<string>("A");
+  const [rankingScope, setRankingScope] = useState<"all" | "friends">("all");
   const [chunithmCalculatorOpened, setChunithmCalculatorOpened] = useState(false);
 
   const isLoggedOut = isTokenUndefined();
@@ -359,21 +361,30 @@ export const ScoreModal = ({ game, score, opened, onClose, readOnly = false }: S
                 <ChartComment game={game} score={score} profileLinkProps={linkProps} />
               </Accordion.Panel>
             </Accordion.Item>
-            <Accordion.Item value="friend-ranking">
-              <Accordion.Control>好友排行</Accordion.Control>
-              <Accordion.Panel>
-                <FriendScoreRanking
-                  game={game}
-                  score={score}
-                  readOnly={readOnly}
-                  profileLinkProps={linkProps}
-                />
-              </Accordion.Panel>
-            </Accordion.Item>
             <Accordion.Item value="ranking">
               <Accordion.Control>排行榜</Accordion.Control>
               <Accordion.Panel>
-                <ScoreRanking game={game} score={score} />
+                <Stack>
+                  <SegmentedControl<"all" | "friends">
+                    fullWidth
+                    value={rankingScope}
+                    onChange={setRankingScope}
+                    data={[
+                      { value: "all", label: "全站排行" },
+                      { value: "friends", label: "好友排行" },
+                    ]}
+                  />
+                  {rankingScope === "friends" ? (
+                    <FriendScoreRanking
+                      game={game}
+                      score={score}
+                      readOnly={readOnly}
+                      profileLinkProps={linkProps}
+                    />
+                  ) : (
+                    <ScoreRanking game={game} score={score} />
+                  )}
+                </Stack>
               </Accordion.Panel>
             </Accordion.Item>
           </Accordion>

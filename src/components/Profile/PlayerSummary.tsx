@@ -2,7 +2,6 @@ import {
   Avatar,
   type AvatarProps,
   Badge,
-  type BadgeProps,
   Box,
   Center,
   Divider,
@@ -90,12 +89,10 @@ export const RatingBadge = ({
   game,
   rating,
   size = "sm",
-  numberOnly = false,
 }: {
   game: Game;
   rating: number;
-  size?: BadgeProps["size"];
-  numberOnly?: boolean;
+  size?: "sm" | "md";
 }) => (
   <Badge
     variant="gradient"
@@ -104,11 +101,7 @@ export const RatingBadge = ({
     tt="none"
     style={{ flexShrink: 0 }}
   >
-    {!numberOnly && (
-      <Box component="span" visibleFrom="sm">
-        {game === "maimai" ? "DX Rating " : "Rating "}
-      </Box>
-    )}
+    {size === "md" && (game === "maimai" ? "DX Rating " : "Rating ")}
     {game === "maimai" ? rating : rating.toFixed(2)}
   </Badge>
 );
