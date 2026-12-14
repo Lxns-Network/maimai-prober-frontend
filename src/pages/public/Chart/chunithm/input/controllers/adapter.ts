@@ -8,7 +8,7 @@ export type ControllerInput = (sample: SurfaceSample, receivedAt: number) => voi
 export interface ControllerDevice {
   name: string;
   listen(signal: AbortSignal, onInput: ControllerInput, onError: (error: unknown) => void): void;
-  sendLights(rgb: Uint8Array<ArrayBuffer>): Promise<void>;
+  sendLights?(rgb: Uint8Array<ArrayBuffer>): Promise<void>;
   close(): Promise<void>;
 }
 
@@ -18,10 +18,12 @@ export interface WebUsbControllerAdapter {
   configuration: number;
   interfaceNumber: number;
   inputEndpoint: number;
-  outputEndpoint: number;
   transferLength: number;
-  /** Encodes a slider frame, or switches all lights off when the connection closes. */
-  encodeLights(rgb: Uint8Array | null, report?: Uint8Array<ArrayBuffer>): Uint8Array<ArrayBuffer>;
+  lights?: {
+    endpoint: number;
+    /** Encodes a slider frame, or switches all lights off when the connection closes. */
+    encode(rgb: Uint8Array | null, report?: Uint8Array<ArrayBuffer>): Uint8Array<ArrayBuffer>;
+  };
   /** Decoder state belongs to one connection. */
   createDecoder(): (report: DataView) => SurfaceSample;
 }

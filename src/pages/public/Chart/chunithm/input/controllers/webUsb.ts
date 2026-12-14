@@ -1,8 +1,13 @@
 import type { ControllerDevice, WebUsbControllerAdapter } from "./adapter";
 import { tasollerAdapter } from "./adapters/tasoller";
 import { tasollerPlusAdapter } from "./adapters/tasollerPlus";
+import { yubideckAdapter } from "./adapters/yubideck";
 
-const adapters: readonly WebUsbControllerAdapter[] = [tasollerAdapter, tasollerPlusAdapter];
+const adapters: readonly WebUsbControllerAdapter[] = [
+  tasollerAdapter,
+  tasollerPlusAdapter,
+  yubideckAdapter,
+];
 
 export async function requestUsbController(signal: AbortSignal): Promise<ControllerDevice | null> {
   let device: USBDevice;
@@ -30,7 +35,8 @@ export async function requestUsbController(signal: AbortSignal): Promise<Control
   }
 
   const decode = adapter.createDecoder();
-  const lightReport = adapter.encodeLights(null);
+  const lights = adapter.lights;
+  const lightReport = lights?.encode(null);
   return {
     name: adapter.name,
     listen(signal, onInput, onError) {
@@ -48,15 +54,15 @@ export async function requestUsbController(signal: AbortSignal): Promise<Control
       };
       void read().catch(onError);
     },
-    async sendLights(rgb) {
-      adapter.encodeLights(rgb, lightReport);
-      const { status, bytesWritten } = await device.transferOut(
-        adapter.outputEndpoint,
-        lightReport,
-      );
-      if (status !== "ok" || bytesWritten !== lightReport.length)
-        throw new Error(`写入 ${adapter.name} 灯光失败`);
-    },
+    ...(lights &&
+      lightReport && {
+        async sendLights(rgb: Uint8Array<ArrayBuffer>) {
+          lights.encode(rgb, lightReport);
+          const { status, bytesWritten } = await device.transferOut(lights.endpoint, lightReport);
+          if (status !== "ok" || bytesWritten !== lightReport.length)
+            throw new Error(`写入 ${adapter.name} 灯光失败`);
+        },
+      }),
     close: () => device.close(),
   };
 }
