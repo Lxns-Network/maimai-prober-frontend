@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import {
   createParser,
+  createSerializer,
+  type inferParserType,
   parseAsArrayOf,
   parseAsString,
   parseAsStringLiteral,
@@ -70,6 +72,14 @@ const scoreQuery = {
   sort: parseAsString,
   order: parseAsStringLiteral(["asc", "desc"]),
 };
+
+export function scoreListUrl(
+  game: Game,
+  filters: Partial<inferParserType<ReturnType<typeof scoreFilterQuery>>>,
+) {
+  const serialize = createSerializer({ game: parseAsGame, ...scoreFilterQuery(game) }, { urlKeys });
+  return serialize("/user/scores", { game, ...filters });
+}
 
 export function useScoreListQuery() {
   const [game] = useGame({ getInitialValueInEffect: false });

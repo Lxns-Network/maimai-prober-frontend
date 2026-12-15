@@ -8,12 +8,10 @@
   margin-left: auto;
   margin-right: auto;
   margin-bottom: -1px;
-  padding: 0 16px;
   isolation: isolate;
 
   @mixin smaller-than $mantine-breakpoint-xs {
     max-width: 100%;
-    padding-right: 0;
   }
 
   &::before {
@@ -23,7 +21,7 @@
 
 .scrollerContainer {
   padding-bottom: 20px;
-  margin-bottom: -20px;
+  margin: 0 16px -20px;
 }
 
 .scrollerControl {

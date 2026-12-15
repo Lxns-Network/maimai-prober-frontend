@@ -17,6 +17,7 @@ import {
 import { IconDeviceGamepad2 } from "@tabler/icons-react";
 import { LANE_COUNT } from "@lxns-network/chunithm-chart-engine/chart/play/input";
 import useChunithmChartSettingsStore from "@/hooks/useChunithmChartSettingsStore";
+import { judgments } from "@/utils/score";
 import { BINDING_PRESETS, bindKey, keyLabel } from "../input/keyboard";
 import type { useChartPreview } from "../hooks/useChartPreview";
 import type { PlayInputDevice } from "../runtime/types";
@@ -25,13 +26,6 @@ import classes from "../../../Chart.module.css";
 import { ControllerInput } from "./ControllerInput";
 import { GroundHeightSlider } from "./GroundHeightSlider";
 import styles from "./PlaySettings.module.css";
-
-const RESULTS = [
-  { label: "J-CRITICAL", color: "yellow" },
-  { label: "JUSTICE", color: "orange" },
-  { label: "ATTACK", color: "teal" },
-  { label: "MISS", color: "gray" },
-] as const;
 
 const AIR = -1;
 const panelBackground = "var(--mantine-color-gray-light)";
@@ -165,7 +159,7 @@ function PlayModePanel({
         <Stack gap="md" mt="md">
           <Paper radius="md" p="xs" bg={panelBackground}>
             <SimpleGrid cols={4} spacing="xs">
-              {RESULTS.map(({ label, color }, index) => (
+              {judgments.chunithm.map(({ label, color }, index) => (
                 <Stack key={label} gap={0} align="center">
                   <Text
                     fz="lg"

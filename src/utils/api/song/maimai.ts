@@ -10,6 +10,7 @@ export type MaimaiDifficultyProps = {
   version: number;
   release_date?: string;
   locked?: boolean;
+  lock_type?: number;
   kanji: string;
   description: string;
 } & ({ is_buddy?: false; notes?: MaimaiNoteCounts } | { is_buddy: true; notes?: MaimaiBuddyNotes });

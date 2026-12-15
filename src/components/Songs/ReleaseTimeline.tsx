@@ -1,38 +1,11 @@
 import { useMemo } from "react";
-import {
-  Avatar,
-  Badge,
-  Box,
-  Button,
-  Center,
-  Collapse,
-  Group,
-  Loader,
-  SimpleGrid,
-  Stack,
-  Text,
-  Timeline,
-  Tooltip,
-  UnstyledButton,
-} from "@mantine/core";
-import {
-  IconCalendarOff,
-  IconChevronDown,
-  IconClock,
-  IconLock,
-  IconPhotoOff,
-} from "@tabler/icons-react";
+import { Badge, Button, Center, Group, Loader, Text, Timeline } from "@mantine/core";
+import { IconCalendarOff, IconClock } from "@tabler/icons-react";
 import { EmptyState } from "@/components/EmptyState";
-import { Link } from "@/components/Link";
 import { ChartLevelBadge, ChartTypeBadge } from "@/components/ChartBadge";
-import { SongDisabledIndicator } from "@/components/SongDisabledIndicator.tsx";
-import { ASSET_URL } from "@/main";
 import { useHistoryState } from "@/hooks/useHistoryState";
-import { songUrl } from "@/utils/gameQuery";
 import useSongListStore from "@/hooks/useSongListStore.ts";
 import type { Game } from "@/types/game";
-import type { ChunithmSongList } from "@/utils/api/song/chunithm.ts";
-import type { MaimaiSongList } from "@/utils/api/song/maimai.ts";
 import { getScoreCardBackgroundColor } from "@/utils/color.ts";
 import { isUtage } from "@/utils/score.ts";
 import {
@@ -44,9 +17,8 @@ import {
   type ReleaseDay,
   type ReleaseEntry,
 } from "@/utils/releaseTimeline.ts";
+import { SongTimelineGrid, SongTimelineRow, SongTimelineSection } from "./SongTimeline";
 import classes from "./ReleaseTimeline.module.css";
-
-type SongList = MaimaiSongList | ChunithmSongList;
 
 const ROWS_PER_PAGE = 50;
 
@@ -87,51 +59,16 @@ const ChartBadges = ({ charts }: { charts: ReleaseChart[] }) => {
   );
 };
 
-const EntryRow = ({
-  entry,
-  game,
-  songList,
-}: {
-  entry: ReleaseEntry;
-  game: Game;
-  songList: SongList;
-}) => {
+const EntryRow = ({ entry, game }: { entry: ReleaseEntry; game: Game }) => {
   const { song, charts } = entry;
   const locked =
     charts.length > 0 &&
     charts.every(({ difficulty }) => "locked" in difficulty && difficulty.locked === true);
 
   return (
-    <Link to={songUrl(game, song.id)} className={classes.row}>
-      <SongDisabledIndicator disabled={song.disabled} size="sm">
-        <Avatar
-          src={`${ASSET_URL}/${game}/jacket/${songList.getSongResourceId(song.id)}.png!webp`}
-          size={56}
-          radius="md"
-          imageProps={{ loading: "lazy" }}
-        >
-          <IconPhotoOff size={18} />
-        </Avatar>
-      </SongDisabledIndicator>
-      <Box miw={0} flex={1}>
-        <Group gap={4} wrap="nowrap" miw={0}>
-          <Text span truncate size="sm" fw={600} lh="20px">
-            {song.title}
-          </Text>
-          {locked && (
-            <Tooltip label="需要解锁">
-              <IconLock size={14} aria-label="需要解锁" style={{ flexShrink: 0 }} />
-            </Tooltip>
-          )}
-        </Group>
-        <Text truncate size="xs" c="dimmed" lh="16px">
-          {song.artist}
-        </Text>
-        <Box mt={4}>
-          <ChartBadges charts={charts} />
-        </Box>
-      </Box>
-    </Link>
+    <SongTimelineRow game={game} song={song} locked={locked}>
+      <ChartBadges charts={charts} />
+    </SongTimelineRow>
   );
 };
 
@@ -140,13 +77,11 @@ const EntryGrid = ({
   label,
   entries,
   game,
-  songList,
 }: {
   groupId: string;
   label?: string;
   entries: ReleaseEntry[];
   game: Game;
-  songList: SongList;
 }) => {
   const [limit, setLimit] = useHistoryState(`${game}:${groupId}:limit`, ROWS_PER_PAGE);
   const remaining = entries.length - limit;
@@ -158,11 +93,11 @@ const EntryGrid = ({
           {label}
         </Text>
       )}
-      <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="xs" verticalSpacing={0} mx={-6}>
+      <SongTimelineGrid>
         {entries.slice(0, limit).map((entry) => (
-          <EntryRow key={entry.song.id} entry={entry} game={game} songList={songList} />
+          <EntryRow key={entry.song.id} entry={entry} game={game} />
         ))}
-      </SimpleGrid>
+      </SongTimelineGrid>
       {remaining > 0 && (
         <Button
           variant="default"
@@ -183,15 +118,12 @@ const DayItem = ({
   now,
   defaultOpened,
   game,
-  songList,
 }: {
   day: ReleaseDay;
   now: Date;
   defaultOpened: boolean;
   game: Game;
-  songList: SongList;
 }) => {
-  const [opened, setOpened] = useHistoryState(`${game}:${day.date}:opened`, defaultOpened);
   const newCharts = day.charts.reduce((count, entry) => count + entry.charts.length, 0);
   const summary = [
     day.songs.length > 0 && `新曲 ${day.songs.length}`,
@@ -202,14 +134,11 @@ const DayItem = ({
   const labelled = day.songs.length > 0 && day.charts.length > 0;
 
   return (
-    <>
-      <UnstyledButton
-        className={classes.header}
-        mod={{ expanded: opened }}
-        aria-expanded={opened}
-        onClick={() => setOpened((value) => !value)}
-      >
-        <Box flex={1} miw={0}>
+    <SongTimelineSection
+      historyKey={`${game}:${day.date}:opened`}
+      defaultOpened={defaultOpened}
+      header={
+        <>
           <Group gap="xs" wrap="wrap" mih={24}>
             <Text fw={600} lh="24px">
               {formatReleaseDate(day.date, now)}
@@ -226,32 +155,26 @@ const DayItem = ({
           <Text size="sm" c="dimmed" lh="20px">
             {summary}
           </Text>
-        </Box>
-        <IconChevronDown size={18} className={classes.chevron} />
-      </UnstyledButton>
-      <Collapse expanded={opened} keepMounted={false}>
-        <Stack gap="sm" pt="sm">
-          {day.songs.length > 0 && (
-            <EntryGrid
-              groupId={`${day.date}:songs`}
-              label={labelled ? "新曲" : undefined}
-              entries={day.songs}
-              game={game}
-              songList={songList}
-            />
-          )}
-          {day.charts.length > 0 && (
-            <EntryGrid
-              groupId={`${day.date}:charts`}
-              label={labelled ? "新谱面" : undefined}
-              entries={day.charts}
-              game={game}
-              songList={songList}
-            />
-          )}
-        </Stack>
-      </Collapse>
-    </>
+        </>
+      }
+    >
+      {day.songs.length > 0 && (
+        <EntryGrid
+          groupId={`${day.date}:songs`}
+          label={labelled ? "新曲" : undefined}
+          entries={day.songs}
+          game={game}
+        />
+      )}
+      {day.charts.length > 0 && (
+        <EntryGrid
+          groupId={`${day.date}:charts`}
+          label={labelled ? "新谱面" : undefined}
+          entries={day.charts}
+          game={game}
+        />
+      )}
+    </SongTimelineSection>
   );
 };
 
@@ -292,7 +215,6 @@ export const ReleaseTimeline = ({ game }: { game: Game }) => {
             now={now}
             defaultOpened={day.upcoming || day.date === latestReleased}
             game={game}
-            songList={songList}
           />
         </Timeline.Item>
       ))}

@@ -2,6 +2,26 @@ import type { ChunithmScoreProps, MaimaiScoreProps } from "@/types/score";
 
 type AnyScore = MaimaiScoreProps | ChunithmScoreProps;
 
+export const difficultyLabelData = {
+  maimai: ["BASIC", "ADVANCED", "EXPERT", "MASTER", "Re:MASTER", "U·TA·GE"],
+  chunithm: ["BASIC", "ADVANCED", "EXPERT", "MASTER", "ULTIMA", "WORLD'S END"],
+};
+
+export const judgments = {
+  maimai: [
+    { key: "perfect", label: "PERFECT", color: "orange" },
+    { key: "great", label: "GREAT", color: "pink" },
+    { key: "good", label: "GOOD", color: "green" },
+    { key: "miss", label: "MISS", color: "gray" },
+  ],
+  chunithm: [
+    { key: "justice_critical", label: "J-CRITICAL", color: "yellow" },
+    { key: "justice", label: "JUSTICE", color: "orange" },
+    { key: "attack", label: "ATTACK", color: "teal" },
+    { key: "miss", label: "MISS", color: "gray" },
+  ],
+} as const;
+
 /** 舞萌 DX 宴谱。 */
 export const isUtage = (type: string) => type === "utage";
 

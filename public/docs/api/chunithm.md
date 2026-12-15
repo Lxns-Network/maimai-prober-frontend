@@ -443,6 +443,42 @@ JSON 格式的玩家成绩：
 
 [Song](#song)
 
+### GET `/api/v0/chunithm/course/list`
+
+获取段位列表。
+
+#### 查询参数
+
+| 参数名    | 类型  | 说明                               |
+| --------- | ----- | ---------------------------------- |
+| `version` | `int` | 值可空，游戏版本，默认值为 `24000` |
+
+#### 响应体
+
+| 字段名    | 类型                | 说明     |
+| --------- | ------------------- | -------- |
+| `courses` | [Course[]](#course) | 段位列表 |
+
+### GET `/api/v0/chunithm/course/{course_id}`
+
+获取段位信息。
+
+#### 查询参数
+
+| 参数名    | 类型  | 说明                               |
+| --------- | ----- | ---------------------------------- |
+| `version` | `int` | 值可空，游戏版本，默认值为 `24000` |
+
+#### URL 参数
+
+| 参数名      | 类型  | 说明    |
+| ----------- | ----- | ------- |
+| `course_id` | `int` | 段位 ID |
+
+#### 响应体
+
+[Course](#course)
+
 ### GET `/api/v0/chunithm/alias/list`
 
 获取曲目别名列表。
@@ -653,11 +689,13 @@ Recent 10 均为 Best #1 曲目，`rating` 字段的最终结果为理论不推�
 | `version`      | `int`                                 | 曲目首次出现版本                              |
 | `release_date` | `string`                              | 值可空，国服首次配信日期，格式为 `YYYY-MM-DD` |
 | `rights`       | `string`                              | 值可空，曲目版权信息                          |
-| `locked`       | `bool`                                | 值可空，是否需要解锁，默认值为 `false`        |
+| `locked`       | `bool`                                | 值可空，曲目是否初始锁定，默认值为 `false`    |
 | `disabled`     | `bool`                                | 值可空，是否被禁用，默认值为 `false`          |
 | `difficulties` | [`SongDifficulty[]`](#songdifficulty) | 谱面难度                                      |
 
 ::: info 提示
+`locked` 记录整首曲目的初始锁定状态，不含玩家个人解锁进度或 ULTIMA 谱面的单独解锁条件。WORLD'S END 曲目省略该字段。
+
 `disabled` 为 `true` 时，该曲目不会出现在 Rating 构成中。
 
 `release_date` 为已知的首次可游玩日期，包含开放后需要解锁的曲目；后续常驻或重新开放不会覆盖首次日期，也不表示玩家已解锁。部分联动等曲目缺少单独的开放记录时，采用同批次曲目一致的配信日期；仍无法确定时不返回该字段。
@@ -694,6 +732,52 @@ Recent 10 均为 Best #1 曲目，`rating` 字段的最终结果为理论不推�
 | `slide` | `int` | SLIDE 物量 |
 | `air`   | `int` | AIR 物量   |
 | `flick` | `int` | FLICK 物量 |
+
+### Course
+
+段位
+
+| 字段名         | 类型                                      | 说明                                 |
+| -------------- | ----------------------------------------- | ------------------------------------ |
+| `id`           | `int`                                     | 段位 ID                              |
+| `name`         | `string`                                  | 段位名称                             |
+| `category`     | `string`                                  | 段位分类                             |
+| `life`         | `int`                                     | 初始血量                             |
+| `recover`      | `int`                                     | 每曲结束时的回血量                   |
+| `damage`       | [`CourseDamage`](#coursedamage)           | 各判定的扣血量，负值表示回血         |
+| `songs`        | [`CourseSong[]`](#coursesong)             | 值可空，按曲序排列的固定曲目         |
+| `level_ranges` | [`CourseLevelRange[]`](#courselevelrange) | 值可空，按曲序排列的随机选曲定数范围 |
+| `pools`        | [`CourseSong[][]`](#coursesong)           | 值可空，按曲序排列的候选谱面列表     |
+
+### CourseDamage
+
+段位判定扣血量
+
+| 字段名             | 类型  | 说明       |
+| ------------------ | ----- | ---------- |
+| `justice_critical` | `int` | J-CRITICAL |
+| `justice`          | `int` | JUSTICE    |
+| `attack`           | `int` | ATTACK     |
+| `miss`             | `int` | MISS       |
+
+### CourseSong
+
+段位曲目
+
+| 字段名       | 类型                        | 说明    |
+| ------------ | --------------------------- | ------- |
+| `id`         | `int`                       | 曲目 ID |
+| `title`      | `string`                    | 曲名    |
+| `difficulty` | [`LevelIndex`](#levelindex) | 难度    |
+
+### CourseLevelRange
+
+随机选曲定数范围
+
+| 字段名      | 类型    | 说明           |
+| ----------- | ------- | -------------- |
+| `min_level` | `float` | 定数下限（含） |
+| `max_level` | `float` | 定数上限（含） |
 
 ### Genre
 

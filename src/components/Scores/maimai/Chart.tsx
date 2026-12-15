@@ -13,6 +13,7 @@ import {
 } from "@mantine/core";
 import { useState } from "react";
 import useSongListStore from "@/hooks/useSongListStore.ts";
+import { judgments } from "@/utils/score.ts";
 import { useShallow } from "zustand/react/shallow";
 import { useWindowSize } from "react-use";
 
@@ -99,7 +100,7 @@ const ChartNotes = ({
     <Table.Tr key={note}>
       <Table.Td>{note.toUpperCase()}</Table.Td>
       <Table.Td>{note === "touch" && !counts.touch ? "-" : counts[note]}</Table.Td>
-      {keys(basic).map((judgment) => {
+      {judgments.maimai.map(({ key: judgment }) => {
         if (
           note === "total" ||
           (note === "touch" && !counts.touch) ||
@@ -159,18 +160,11 @@ const ChartNotes = ({
               />
             </Table.Th>
             <Table.Th w={6}>物量</Table.Th>
-            <Table.Th w={10} c="orange">
-              PERFECT
-            </Table.Th>
-            <Table.Th w={10} c="pink">
-              GREAT
-            </Table.Th>
-            <Table.Th w={10} c="green">
-              GOOD
-            </Table.Th>
-            <Table.Th w={10} c="gray">
-              MISS
-            </Table.Th>
+            {judgments.maimai.map(({ key, label, color }) => (
+              <Table.Th key={key} w={10} c={color}>
+                {label}
+              </Table.Th>
+            ))}
           </Table.Tr>
         </Table.Thead>
         <Table.Tbody>{rows}</Table.Tbody>

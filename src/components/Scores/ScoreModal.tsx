@@ -41,7 +41,7 @@ import { Game } from "@/types/game";
 import { ScoreRanking } from "./ScoreRanking.tsx";
 import { FriendScoreRanking } from "./FriendScoreRanking.tsx";
 import { getScoreCardBackgroundColor } from "@/utils/color.ts";
-import { isUtage } from "@/utils/score.ts";
+import { difficultyLabelData, isUtage } from "@/utils/score.ts";
 import { ChartComment } from "./ChartComment.tsx";
 import { useScoreComments } from "@/hooks/queries/useScoreComments.ts";
 import { isTokenUndefined } from "@/utils/session.ts";
@@ -57,11 +57,6 @@ interface ScoreModalProps {
   /** 查看他人成绩时开启：隐藏针对当前账号的操作菜单与本人游玩历史，避免误改自己的数据。 */
   readOnly?: boolean;
 }
-
-const difficultyLabelData = {
-  maimai: ["BASIC", "ADVANCED", "EXPERT", "MASTER", "Re:MASTER", "U·TA·GE"],
-  chunithm: ["BASIC", "ADVANCED", "EXPERT", "MASTER", "ULTIMA", "WORLD'S END"],
-};
 
 function getDifficultyLabel(
   game: Game,

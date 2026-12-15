@@ -460,6 +460,42 @@ JSON 格式的玩家成绩：
 
 [Song](#song)
 
+### GET `/api/v0/maimai/course/list`
+
+获取段位列表。
+
+#### 查询参数
+
+| 参数名    | 类型  | 说明                               |
+| --------- | ----- | ---------------------------------- |
+| `version` | `int` | 值可空，游戏版本，默认值为 `25500` |
+
+#### 响应体
+
+| 字段名    | 类型                | 说明     |
+| --------- | ------------------- | -------- |
+| `courses` | [Course[]](#course) | 段位列表 |
+
+### GET `/api/v0/maimai/course/{course_id}`
+
+获取段位信息。
+
+#### 查询参数
+
+| 参数名    | 类型  | 说明                               |
+| --------- | ----- | ---------------------------------- |
+| `version` | `int` | 值可空，游戏版本，默认值为 `25500` |
+
+#### URL 参数
+
+| 参数名      | 类型  | 说明    |
+| ----------- | ----- | ------- |
+| `course_id` | `int` | 段位 ID |
+
+#### 响应体
+
+[Course](#course)
+
 ### GET `/api/v0/maimai/alias/list`
 
 获取曲目别名列表。
@@ -726,10 +762,11 @@ DX Rating 趋势
 | `version`       | `int`                       | 谱面首次出现版本                       |
 | `release_date`  | `string`                    | 值可空，谱面配信日期（`YYYY-MM-DD`）   |
 | `locked`        | `bool`                      | 值可空，是否需要解锁，默认值为 `false` |
+| `lock_type`     | [`LockType`](#locktype)     | 谱面锁定类型，未锁定时省略             |
 | `notes`         | [`Notes`](#notes)           | 值可空，谱面物量                       |
 
 ::: info 提示
-各谱面的 `release_date`、`locked` 独立判断，标准谱面与 DX 谱面可能不同。`locked` 表示需要解锁，不代表未配信或禁用。
+标准谱面与 DX 谱面的 `release_date`、`locked` 和 `lock_type` 独立判断。`locked` 表示谱面需要解锁，玩家个人的解锁进度不影响该字段。
 :::
 
 ### SongDifficultyUtage
@@ -772,6 +809,54 @@ DX Rating 趋势
 | ------- | ----------------- | ----------- |
 | `left`  | [`Notes`](#notes) | 1P 谱面物量 |
 | `right` | [`Notes`](#notes) | 2P 谱面物量 |
+
+### Course
+
+段位
+
+| 字段名         | 类型                                      | 说明                                   |
+| -------------- | ----------------------------------------- | -------------------------------------- |
+| `id`           | `int`                                     | 段位 ID                                |
+| `name`         | `string`                                  | 段位名称                               |
+| `category`     | `string`                                  | 段位分类                               |
+| `course_rank`  | `int`                                     | 值可空，段位图标 ID                    |
+| `life`         | `int`                                     | 初始血量                               |
+| `recover`      | `int`                                     | 每曲结束时的回血量                     |
+| `damage`       | [`CourseDamage`](#coursedamage)           | 各判定的扣血量，负值表示回血           |
+| `songs`        | [`CourseSong[]`](#coursesong)             | 值可空，按曲序排列的固定曲目           |
+| `level_ranges` | [`CourseLevelRange[]`](#courselevelrange) | 值可空，随机段位的四首曲目共用一个范围 |
+
+### CourseDamage
+
+段位判定扣血量
+
+| 字段名    | 类型  | 说明    |
+| --------- | ----- | ------- |
+| `perfect` | `int` | PERFECT |
+| `great`   | `int` | GREAT   |
+| `good`    | `int` | GOOD    |
+| `miss`    | `int` | MISS    |
+
+### CourseSong
+
+段位曲目
+
+| 字段名       | 类型                        | 说明     |
+| ------------ | --------------------------- | -------- |
+| `id`         | `int`                       | 曲目 ID  |
+| `title`      | `string`                    | 曲名     |
+| `type`       | [`SongType`](#songtype)     | 谱面类型 |
+| `difficulty` | [`LevelIndex`](#levelindex) | 难度     |
+
+### CourseLevelRange
+
+随机选曲定数范围
+
+| 字段名         | 类型                          | 说明                   |
+| -------------- | ----------------------------- | ---------------------- |
+| `min_level`    | `float`                       | 定数下限（含）         |
+| `max_level`    | `float`                       | 定数上限（含）         |
+| `difficulties` | [`LevelIndex[]`](#levelindex) | 值可空，可选的谱面难度 |
 
 ### Genre
 
@@ -868,6 +953,19 @@ DX Rating 趋势
 ::: info 提示
 当曲目为宴会场曲目时，该字段默认为 `0`。
 :::
+
+### LockType
+
+谱面锁定类型
+
+| 值  | 类型  | 说明                               |
+| --- | ----- | ---------------------------------- |
+| `0` | `int` | 未锁定（Unlock），省略该字段       |
+| `1` | `int` | 普通锁曲（Lock）                   |
+| `2` | `int` | 完美挑战曲（Challenge）            |
+| `3` | `int` | 传导曲（Transmission）             |
+| `4` | `int` | KALEID×SCOPE 解锁曲（KaleidScope） |
+| `5` | `int` | 新式传导曲（NextGenTrans）         |
 
 ### FCType
 

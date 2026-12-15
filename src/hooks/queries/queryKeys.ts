@@ -35,6 +35,9 @@ export const queryKeys = {
     list: (game: Game, collectionType: string, required: boolean) =>
       [`${game}/${collectionType}/list?required=${required}`] as const,
   },
+  courses: {
+    list: (game: Game) => [`${game}/course/list`] as const,
+  },
   developer: {
     apply: () => ["user/developer/apply"] as const,
     usage: () => ["user/developer/usage"] as const,

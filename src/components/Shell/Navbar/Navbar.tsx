@@ -19,6 +19,7 @@ import {
   IconSettings2,
   IconTable,
   IconTransferIn,
+  IconTrophy,
   IconUserCircle,
   IconUsers,
 } from "@tabler/icons-react";
@@ -68,6 +69,7 @@ export default function Navbar({ style, visibleFrom, onClose }: NavbarProps) {
         enabled: isLoggedIn,
       },
       { label: "曲目查询", icon: <NavbarIcon icon={IconMusic} />, to: "/songs", enabled: true },
+      { label: "段位查询", icon: <NavbarIcon icon={IconTrophy} />, to: "/courses", enabled: true },
       {
         label: "收藏品查询",
         icon: <NavbarIcon icon={IconAward} />,
