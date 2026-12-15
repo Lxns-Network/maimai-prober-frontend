@@ -1,7 +1,9 @@
-import { Center, Loader } from "@mantine/core";
+import { Card, Center, Group, Loader, Stack, Text } from "@mantine/core";
+import { useMediaQuery } from "@mantine/hooks";
 import { IconTrophy } from "@tabler/icons-react";
 import { parseAsString, useQueryStates } from "nuqs";
 import { useEffect } from "react";
+import { ChunithmClassEmblem } from "@/components/ChunithmClassEmblem";
 import { CourseTimeline } from "@/components/Courses/CourseTimeline";
 import { EmptyState } from "@/components/EmptyState";
 import { Page } from "@/components/Page/Page";
@@ -17,6 +19,46 @@ const categoryIds: Record<string, string> = {
   随机段位认定: "random",
   "CLASS ∞": "class-infinity",
 };
+
+const classEmblemIds: Record<string, number> = {
+  "CLASS Ⅰ": 1,
+  "CLASS Ⅱ": 2,
+  "CLASS Ⅲ": 3,
+  "CLASS Ⅳ": 4,
+  "CLASS Ⅴ": 5,
+  "CLASS ∞": 6,
+};
+
+function ClassRewards({ category, count }: { category: string; count: number }) {
+  const compact = useMediaQuery("(max-width: 24rem)", undefined, {
+    getInitialValueInEffect: false,
+  });
+  const medal = classEmblemIds[category];
+  if (!medal) return null;
+
+  return (
+    <Card withBorder radius="md" p="sm">
+      <Group justify="space-around" wrap="nowrap" gap="xs">
+        {[
+          { base: 0, name: "勋章", condition: "通关任意 1 组" },
+          { base: medal, name: "缎带", condition: `通关全部 ${count} 组` },
+        ].map(({ base, name, condition }) => (
+          <Group key={name} gap={compact ? 6 : "xs"} wrap="nowrap">
+            <ChunithmClassEmblem base={base} medal={medal} compact={compact} />
+            <Stack gap={0}>
+              <Text size="sm" fw={600}>
+                {name}
+              </Text>
+              <Text size="xs" c="dimmed">
+                {condition}
+              </Text>
+            </Stack>
+          </Group>
+        ))}
+      </Group>
+    </Card>
+  );
+}
 
 export default function Courses() {
   const [game] = useGame({ getInitialValueInEffect: false });
@@ -46,7 +88,12 @@ export default function Courses() {
           ? Array.from(groups, ([name, courses]) => ({
               id: categoryIds[name] ?? name.normalize("NFKC").toLowerCase().replace(" ", "-"),
               name,
-              children: <CourseTimeline game={game} courses={courses} />,
+              children: (
+                <Stack gap="md">
+                  {game === "chunithm" && <ClassRewards category={name} count={courses.length} />}
+                  <CourseTimeline game={game} courses={courses} />
+                </Stack>
+              ),
             }))
           : undefined
       }

@@ -1,6 +1,9 @@
 .tabsWrapper {
-  background: light-dark(var(--mantine-color-gray-0), var(--mantine-color-dark-8));
-  border-bottom: 1px solid light-dark(var(--mantine-color-gray-2), var(--mantine-color-dark-6));
+  --page-tabs-background: light-dark(var(--mantine-color-gray-0), var(--mantine-color-dark-8));
+  --page-tabs-line-color: light-dark(var(--mantine-color-gray-2), var(--mantine-color-dark-6));
+
+  background: var(--page-tabs-background);
+  border-bottom: 1px solid var(--page-tabs-line-color);
 }
 
 .tabsList {
@@ -15,7 +18,7 @@
   }
 
   &::before {
-    border-color: light-dark(var(--mantine-color-gray-2), var(--mantine-color-dark-6));
+    border-color: var(--page-tabs-line-color);
   }
 }
 
@@ -25,15 +28,13 @@
 }
 
 .scrollerControl {
-  --page-tabs-line-color: light-dark(var(--mantine-color-gray-2), var(--mantine-color-dark-6));
-
   z-index: 2;
 
   &[data-position="start"] {
     background:
       linear-gradient(to right, var(--page-tabs-line-color) 40%, transparent) bottom / 100% 1px
         no-repeat,
-      linear-gradient(to right, var(--scroller-background-color) 40%, transparent) top / 100%
+      linear-gradient(to right, var(--page-tabs-background) 40%, transparent) top / 100%
         calc(100% - 1px) no-repeat;
   }
 
@@ -41,7 +42,7 @@
     background:
       linear-gradient(to left, var(--page-tabs-line-color) 40%, transparent) bottom / 100% 1px
         no-repeat,
-      linear-gradient(to left, var(--scroller-background-color) 40%, transparent) top / 100%
+      linear-gradient(to left, var(--page-tabs-background) 40%, transparent) top / 100%
         calc(100% - 1px) no-repeat;
   }
 }

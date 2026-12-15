@@ -11,6 +11,7 @@ import {
 } from "@mantine/core";
 import { IconPhotoOff, IconUser } from "@tabler/icons-react";
 import { type MouseEventHandler, type ReactNode } from "react";
+import { ChunithmClassEmblem } from "@/components/ChunithmClassEmblem";
 import { EditAvatarButton } from "@/components/EditAvatarButton";
 import { TrophyBadge } from "@/components/TrophyBadge";
 import classes from "@/components/Profile/PlayerSummary.module.css";
@@ -228,31 +229,10 @@ export const ChunithmStats = ({
   profile: ChunithmStatsProfile;
   compact?: boolean;
 }) => {
-  const emblem = profile.class_emblem;
   return (
     <Group gap={compact ? "sm" : "md"} wrap="nowrap" w="max-content" mih={compact ? undefined : 40}>
       <ChunithmLevel level={profile.level} rebornCount={profile.reborn_count} compact={compact} />
-      {emblem && (emblem.base !== 0 || emblem.medal !== 0) && (
-        <Center pos="relative">
-          {emblem.base !== 0 && (
-            <Image
-              src={`/assets/chunithm/class_emblem/base/${emblem.base}.webp`}
-              alt="段位底板"
-              h={compact ? 15 : 24}
-              w="auto"
-            />
-          )}
-          {emblem.medal !== 0 && (
-            <Image
-              src={`/assets/chunithm/class_emblem/medal/${emblem.medal}.webp`}
-              alt="段位徽章"
-              h={compact ? 25 : 40}
-              w="auto"
-              pos={emblem.base ? "absolute" : "static"}
-            />
-          )}
-        </Center>
-      )}
+      {profile.class_emblem && <ChunithmClassEmblem {...profile.class_emblem} compact={compact} />}
       <Box>
         {!compact && (
           <Text fz="xs" c="dimmed">

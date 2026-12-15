@@ -64,8 +64,9 @@ function CourseHeader({ game, course }: { game: Game; course: Course }) {
         <Image
           src={`/assets/maimai/course_rank/${course.course_rank}.webp`}
           alt={course.name}
+          w={62}
           h={26}
-          w="auto"
+          fit="contain"
         />
       ) : (
         <Text fw={600} lh="24px">
@@ -73,7 +74,14 @@ function CourseHeader({ game, course }: { game: Game; course: Course }) {
         </Text>
       )}
       <Group gap={5} wrap="nowrap">
-        <Image src={`/assets/${game}/course/life.webp`} alt="初始血量" h={18} w="auto" bdrs="xl" />
+        <Image
+          src={`/assets/${game}/course/life.webp`}
+          alt="初始血量"
+          w={game === "maimai" ? 20 : 18}
+          h={18}
+          fit="contain"
+          bdrs="xl"
+        />
         <Text size="sm" fw={700}>
           {course.life}
         </Text>
