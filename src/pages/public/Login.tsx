@@ -29,6 +29,7 @@ import {
 } from "@/utils/session.ts";
 import * as Sentry from "@sentry/react";
 import { openAlertModal, openRetryModal } from "@/utils/modal.tsx";
+import { getQueryErrorMessage } from "@/utils/errors.ts";
 import { PasskeyLogin } from "@/components/Settings/PasskeyLogin.tsx";
 import { useQueryState } from "nuqs";
 import { usePageContext } from "vike-react/usePageContext";
@@ -123,13 +124,15 @@ export default function Login() {
             window.location.href = target;
           },
           onError: (error) => {
-            openRetryModal("登录失败", `${error}`, () => loginHandler(values));
+            openRetryModal("登录失败", getQueryErrorMessage(error), () => loginHandler(values));
             setVisible(false);
           },
         },
       );
     } catch (error) {
-      openRetryModal("登录失败", `${error}`, () => loginHandler(values));
+      openRetryModal("登录失败", error instanceof Error ? error.message : String(error), () =>
+        loginHandler(values),
+      );
       setVisible(false);
     }
   };

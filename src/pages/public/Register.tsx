@@ -18,6 +18,7 @@ import { validateEmail, validateNewPassword, validateUserName } from "@/utils/va
 import { IconLock, IconMail, IconUser } from "@tabler/icons-react";
 import classes from "../Form.module.css";
 import { openConfirmModal, openRetryModal } from "@/utils/modal.tsx";
+import { getQueryErrorMessage } from "@/utils/errors.ts";
 import { navigate } from "vike/client/router";
 import { useRegister } from "@/hooks/mutations/useAuthMutations.ts";
 import { navigateFromCurrentOverlay } from "@/utils/overlayNavigation.ts";
@@ -66,7 +67,7 @@ export default function Register() {
             );
           },
           onError: (error) => {
-            openRetryModal("注册失败", `${error}`, () => registerHandler(values));
+            openRetryModal("注册失败", getQueryErrorMessage(error), () => registerHandler(values));
           },
           onSettled: () => {
             setVisible(false);
@@ -74,7 +75,9 @@ export default function Register() {
         },
       );
     } catch (error) {
-      openRetryModal("注册失败", `${error}`, () => registerHandler(values));
+      openRetryModal("注册失败", error instanceof Error ? error.message : String(error), () =>
+        registerHandler(values),
+      );
       setVisible(false);
     }
   };

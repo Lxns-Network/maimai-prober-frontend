@@ -20,6 +20,7 @@ import { useForm } from "@mantine/form";
 import { IconArrowLeft, IconMail } from "@tabler/icons-react";
 import classes from "../Form.module.css";
 import { openRetryModal } from "@/utils/modal.tsx";
+import { getQueryErrorMessage } from "@/utils/errors.ts";
 import { notifications } from "@mantine/notifications";
 import { useForgotPassword } from "@/hooks/mutations/useAuthMutations.ts";
 
@@ -59,7 +60,9 @@ export default function ForgotPassword() {
             });
           },
           onError: (error) => {
-            openRetryModal("发送失败", `${error}`, () => forgotPasswordHandler(values));
+            openRetryModal("发送失败", getQueryErrorMessage(error), () =>
+              forgotPasswordHandler(values),
+            );
           },
           onSettled: () => {
             setVisible(false);
@@ -67,7 +70,9 @@ export default function ForgotPassword() {
         },
       );
     } catch (error) {
-      openRetryModal("发送失败", `${error}`, () => forgotPasswordHandler(values));
+      openRetryModal("发送失败", error instanceof Error ? error.message : String(error), () =>
+        forgotPasswordHandler(values),
+      );
       setVisible(false);
     }
   };
