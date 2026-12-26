@@ -34,8 +34,9 @@ import { openAlertModal } from "@/utils/modal";
 import { notifications } from "@mantine/notifications";
 import { checkProxy, type ProxyCheckStatus } from "@/utils/checkProxy.ts";
 import { getUserCrawlToken } from "@/utils/api/user.ts";
-import { API_URL } from "@/utils/api/api.ts";
+import { fetchAPI } from "@/utils/api/api.ts";
 import { getCrawlStatistic } from "@/utils/api/misc.ts";
+import { APIError } from "@/utils/errors.ts";
 import useGame from "@/hooks/useGame.ts";
 import useShellViewportSize from "@/hooks/useShellViewportSize.ts";
 import { Game } from "@/types/game";
@@ -64,6 +65,10 @@ interface CrawlStatusProps {
   failed_difficulties: number[];
 }
 
+const RECONNECT_DELAY_MS = 3000;
+
+const isRetryableStatus = (status: number) => status === 408 || status === 429 || status >= 500;
+
 export const ProxySyncSection = () => {
   const [proxyStatus, setProxyStatus] = useState<ProxyCheckStatus | "checking">("checking");
   const [proxySkipped, setProxySkipped] = useState(false);
@@ -71,7 +76,7 @@ export const ProxySyncSection = () => {
   const [crawlStatistic, setCrawlStatistic] = useState<CrawlStatisticProps | null>(null);
   const [crawlStatus, setCrawlStatus] = useState<CrawlStatusProps | null>(null);
   const [resultModalOpened, setResultModalOpened] = useState(false);
-  const [sseResetKey, setSseResetKey] = useState(0);
+  const [dismissedTask, setDismissedTask] = useState<CrawlStatusProps | null>(null);
   const [game, setGame] = useGame();
   const idle = useIdle(60000);
   const isLoggedOut = !localStorage.getItem("token");
@@ -160,13 +165,10 @@ export const ProxySyncSection = () => {
   useEffect(() => {
     if (isLoggedOut || !proxyReady) return;
 
-    const token = localStorage.getItem("token");
-    if (!token) return;
-
     const abortController = new AbortController();
 
     let lastStatus: CrawlStatusProps["status"] | null = null;
-    let waitingForNewTask = sseResetKey > 0;
+    let dismissedTaskTime = dismissedTask?.create_time;
     let reconnectId: number | undefined;
     let stopped = false;
 
@@ -181,11 +183,9 @@ export const ProxySyncSection = () => {
 
     const connectSSE = async () => {
       try {
-        const res = await fetch(`${API_URL}/user/crawl/status`, {
-          headers: {
-            Authorization: `Bearer ${token}`,
-            Accept: "text/event-stream",
-          },
+        const res = await fetchAPI("user/crawl/status", {
+          method: "GET",
+          headers: { Accept: "text/event-stream" },
           signal: abortController.signal,
         });
 
@@ -193,7 +193,10 @@ export const ProxySyncSection = () => {
           scheduleReconnect(1000);
           return;
         }
-        if (!res.ok || !res.body) return;
+        if (!res.ok || !res.body) {
+          if (isRetryableStatus(res.status)) scheduleReconnect(RECONNECT_DELAY_MS);
+          return;
+        }
 
         const reader = res.body.getReader();
         const decoder = new TextDecoder();
@@ -218,10 +221,12 @@ export const ProxySyncSection = () => {
             const status = parsed as CrawlStatusProps;
 
             if (status.status === "pending" || status.status === "assigned") {
-              waitingForNewTask = false;
+              dismissedTaskTime = undefined;
             }
+            // 新任务可能在断线期间就已完成，只有不晚于上次结果的任务才是旧结果。
             if (
-              waitingForNewTask &&
+              dismissedTaskTime &&
+              Date.parse(status.create_time) <= Date.parse(dismissedTaskTime) &&
               (status.status === "completed" || status.status === "failed")
             ) {
               continue;
@@ -245,14 +250,15 @@ export const ProxySyncSection = () => {
           }
         }
 
-        if (lastStatus && lastStatus !== "completed" && lastStatus !== "failed") {
-          scheduleReconnect(3000);
+        if (lastStatus !== "completed" && lastStatus !== "failed") {
+          scheduleReconnect(RECONNECT_DELAY_MS);
         }
       } catch (error) {
-        if ((error as DOMException).name === "AbortError") return;
+        if (stopped) return;
         console.error("SSE connection error:", error);
-        if (lastStatus && lastStatus !== "completed" && lastStatus !== "failed") {
-          scheduleReconnect(3000);
+        if (error instanceof APIError && error.status && !isRetryableStatus(error.status)) return;
+        if (lastStatus !== "completed" && lastStatus !== "failed") {
+          scheduleReconnect(RECONNECT_DELAY_MS);
         }
       }
     };
@@ -264,7 +270,7 @@ export const ProxySyncSection = () => {
       abortController.abort();
       if (reconnectId !== undefined) window.clearTimeout(reconnectId);
     };
-  }, [proxyReady, sseResetKey, isLoggedOut]);
+  }, [proxyReady, dismissedTask, isLoggedOut]);
 
   const hasNetworkError = proxyStatus === "network_error";
 
@@ -637,8 +643,8 @@ export const ProxySyncSection = () => {
                         variant="outline"
                         leftSection={<IconRepeat size={18} />}
                         onClick={() => {
+                          setDismissedTask(crawlStatus);
                           setCrawlStatus(null);
-                          setSseResetKey((k) => k + 1);
                         }}
                       >
                         重新同步

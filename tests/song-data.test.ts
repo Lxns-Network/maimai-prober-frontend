@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getExcludedMaimaiCharts } from "@/hooks/queries/useCourses.ts";
 import { scoreListUrl } from "@/hooks/useScoreListQuery.ts";
+import useAliasStore from "@/hooks/useAliasStore.ts";
 import { fetchAPI } from "@/utils/api/api.ts";
 import { MaimaiSongList } from "@/utils/api/song/maimai.ts";
 import { ChunithmSongList } from "@/utils/api/song/chunithm.ts";
@@ -129,6 +130,28 @@ it("links course ranges to scores with unplayed charts and only the requested di
 
   const chunithm = scoreListUrl("chunithm", { endRating: [15.5, 15.9], showUnplayed: true });
   expect(chunithm).toBe("/user/scores?game=chunithm&rating=15.5,15.9&unplayed=1");
+});
+
+describe("alias creation modal", () => {
+  it("returns the submitted alias to the opener only once", () => {
+    const { openModal, closeModal } = useAliasStore.getState();
+    const onClose = vi.fn();
+    const values = { song_id: 1, alias: "new" };
+    openModal({ game: "maimai", onClose });
+    closeModal(values);
+    expect(onClose).toHaveBeenCalledWith(values);
+    expect(useAliasStore.getState().opened).toBe(false);
+    closeModal();
+    expect(onClose).toHaveBeenCalledOnce();
+  });
+
+  it("returns no submitted values on cancellation", () => {
+    const { openModal, closeModal } = useAliasStore.getState();
+    const onClose = vi.fn();
+    openModal({ game: "chunithm", onClose });
+    closeModal();
+    expect(onClose).toHaveBeenCalledWith(undefined);
+  });
 });
 
 describe("alias search index", () => {

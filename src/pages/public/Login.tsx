@@ -223,6 +223,7 @@ export default function Login() {
             </Anchor>
           </Group>
           <PasswordInput
+            id="password"
             name="password"
             variant="filled"
             placeholder="请输入你的密码"

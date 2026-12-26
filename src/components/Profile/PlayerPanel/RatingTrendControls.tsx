@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Box, Button, Group, SegmentedControl, Text, useMantineTheme } from "@mantine/core";
 import { DatePickerInput, DatesProvider } from "@mantine/dates";
+import "dayjs/locale/zh-cn";
 import { useElementSize } from "@mantine/hooks";
 import { IconCalendar, IconRotate } from "@tabler/icons-react";
 import classes from "./RatingTrendControls.module.css";

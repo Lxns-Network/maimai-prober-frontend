@@ -8,7 +8,6 @@ import {
   List,
   Loader,
   Mark,
-  Modal,
   Paper,
   rem,
   Space,
@@ -26,7 +25,6 @@ import { TransformedValues, useForm } from "@mantine/form";
 import { IconAlertCircle, IconArrowsShuffle } from "@tabler/icons-react";
 import { useCreateAlias } from "@/hooks/mutations/useAliasMutations.ts";
 import { useAliasExists } from "@/hooks/queries/useAliasExists.ts";
-import { useBackDismiss } from "@/hooks/useBackDismiss.ts";
 import { APIError } from "@/utils/errors.ts";
 import { openAlertModal, openRetryModal } from "../../utils/modal.tsx";
 import { notifications } from "@mantine/notifications";
@@ -43,21 +41,13 @@ interface FormValues {
   agree?: boolean;
 }
 
-interface CreateAliasModalProps {
+interface CreateAliasContentProps {
   game: Game;
   defaultSongId?: number;
-  opened: boolean;
   onClose: (alias?: FormValues) => void;
 }
 
-export const CreateAliasModal = ({
-  game,
-  defaultSongId,
-  opened,
-  onClose,
-}: CreateAliasModalProps) => {
-  useBackDismiss(opened, () => onClose());
-
+export const CreateAliasContent = ({ game, defaultSongId, onClose }: CreateAliasContentProps) => {
   const [uploading, setUploading] = useState(false);
   const readonly = Boolean(defaultSongId);
   const songList = useSongListStore((state) => state[game]);
@@ -145,150 +135,132 @@ export const CreateAliasModal = ({
   }, [game, defaultSongId, reset, setValues]);
 
   return (
-    <Modal.Root opened={opened} onClose={onClose} centered>
-      <Modal.Overlay />
-      <Modal.Content>
-        <Modal.Header>
-          <Modal.Title>创建曲目别名</Modal.Title>
-          <Modal.CloseButton />
-        </Modal.Header>
-        <Modal.Body>
-          <form onSubmit={form.onSubmit(createAliasHandler)}>
-            <Flex align="center" gap="md">
-              {song ? (
-                <PhotoView
-                  src={`${ASSET_URL}/${game}/jacket/${songList?.getSongResourceId(song.id)}.png`}
-                >
-                  <Avatar
-                    size={94}
-                    radius="md"
-                    src={`${ASSET_URL}/${game}/jacket/${songList?.getSongResourceId(song.id)}.png!webp`}
-                  />
-                </PhotoView>
-              ) : (
-                <Avatar size={94} radius="md" src={null}>
-                  <Text ta="center" fz="xs">
-                    请选择曲目
-                  </Text>
-                </Avatar>
-              )}
-              <Box flex={1}>
-                <Flex align="center" gap="xs">
-                  <SongCombobox
-                    value={form.values.song_id || 0}
-                    onOptionSubmit={(value) => {
-                      form.setValues({ song_id: value });
-                    }}
-                    disabled={readonly}
-                    label="曲目"
-                    mb="sm"
-                    withAsterisk
-                    error={form.errors.song_id}
-                    flex={1}
-                  />
-                  <Tooltip label="随机一首曲目" withinPortal>
-                    <ActionIcon
-                      variant="default"
-                      size={24}
-                      onClick={() => {
-                        const song =
-                          songList?.songs[Math.floor(Math.random() * songList?.songs.length)];
-                        form.setValues({
-                          song_id: song?.id,
-                        });
-                      }}
-                      mt={14}
-                      disabled={songList?.songs.length === 0 || readonly}
-                    >
-                      <IconArrowsShuffle size={16} />
-                    </ActionIcon>
-                  </Tooltip>
-                </Flex>
-                <TextInput
-                  label="曲目别名"
-                  placeholder="请输入曲目别名"
-                  withAsterisk
-                  {...form.getInputProps("alias")}
-                  rightSection={checking ? <Loader size="xs" /> : undefined}
-                  error={
-                    form.errors.alias || (exists ? "别名已存在，请输入其它曲目别名" : undefined)
-                  }
-                />
-              </Box>
-            </Flex>
-            <Space h="md" />
-            {Boolean(form.values.song_id) &&
-              ((game === "maimai" && isMaimaiUtageSongId(form.values.song_id!)) ||
-                (game === "chunithm" && isWorldsEndSongId(form.values.song_id!))) && (
-                <Alert
-                  color="yellow"
-                  variant="light"
-                  icon={<IconAlertCircle />}
-                  title="特殊曲目注意"
-                  mb="md"
-                >
-                  <Text size="sm">
-                    你目前选中的是「{game === "maimai" ? "宴会场曲目" : "WORLD'S END 曲目"}
-                    」，请确认你要提交的是原曲还是特殊曲目。
-                  </Text>
-                </Alert>
-              )}
-            <Checkbox
-              label="我已阅读并理解曲目别名命名规则"
-              {...form.getInputProps("agree", { type: "checkbox" })}
+    <form onSubmit={form.onSubmit(createAliasHandler)}>
+      <Flex align="center" gap="md">
+        {song ? (
+          <PhotoView
+            src={`${ASSET_URL}/${game}/jacket/${songList?.getSongResourceId(song.id)}.png`}
+          >
+            <Avatar
+              size={94}
+              radius="md"
+              src={`${ASSET_URL}/${game}/jacket/${songList?.getSongResourceId(song.id)}.png!webp`}
             />
-            <Space h="xs" />
-            <Paper p="md" withBorder>
-              <Text fz="sm" fw={700} mb="sm">
-                曲目别名命名规则
-              </Text>
-              <List
-                size="xs"
-                icon={
-                  <Box h={18}>
-                    <Icon color="orange" path={mdiAlertCircle} size={rem(18)} />
-                  </Box>
-                }
+          </PhotoView>
+        ) : (
+          <Avatar size={94} radius="md" src={null}>
+            <Text ta="center" fz="xs">
+              请选择曲目
+            </Text>
+          </Avatar>
+        )}
+        <Box flex={1}>
+          <Flex align="center" gap="xs">
+            <SongCombobox
+              value={form.values.song_id || 0}
+              onOptionSubmit={(value) => {
+                form.setValues({ song_id: value });
+              }}
+              disabled={readonly}
+              label="曲目"
+              mb="sm"
+              withAsterisk
+              error={form.errors.song_id}
+              flex={1}
+            />
+            <Tooltip label="随机一首曲目" withinPortal>
+              <ActionIcon
+                variant="default"
+                size={24}
+                onClick={() => {
+                  const song = songList?.songs[Math.floor(Math.random() * songList?.songs.length)];
+                  form.setValues({
+                    song_id: song?.id,
+                  });
+                }}
+                mt={14}
+                disabled={songList?.songs.length === 0 || readonly}
               >
-                <List.Item>不建议使用符号（全角或半角）、空格</List.Item>
-                <List.Item>不建议使用重复的别名，除非曲目的知名度很高</List.Item>
-                <List.Item>长度不应过长，且不应包含生僻字</List.Item>
-                <List.Item
-                  icon={
-                    <Box h={18}>
-                      <Icon color="rgb(250,82,82)" path={mdiCancel} size={rem(18)} />
-                    </Box>
-                  }
-                >
-                  不允许包含<Mark>敏感内容</Mark>，或其他令人不适的内容
-                </List.Item>
-                <List.Item
-                  icon={
-                    <Box h={18}>
-                      <Icon color="rgb(250,82,82)" path={mdiCancel} size={rem(18)} />
-                    </Box>
-                  }
-                >
-                  不允许使用容易跟随版本变化而失效的别名
-                </List.Item>
-              </List>
-            </Paper>
-            <Space h="lg" />
-            <Group justify="flex-end">
-              <Button variant="default" onClick={() => onClose()}>
-                取消
-              </Button>
-              <Button
-                type="submit"
-                loading={uploading}
-                disabled={checking || exists || debouncePending}
-              >
-                提交
-              </Button>
-            </Group>
-          </form>
-        </Modal.Body>
-      </Modal.Content>
-    </Modal.Root>
+                <IconArrowsShuffle size={16} />
+              </ActionIcon>
+            </Tooltip>
+          </Flex>
+          <TextInput
+            label="曲目别名"
+            placeholder="请输入曲目别名"
+            withAsterisk
+            {...form.getInputProps("alias")}
+            rightSection={checking ? <Loader size="xs" /> : undefined}
+            error={form.errors.alias || (exists ? "别名已存在，请输入其它曲目别名" : undefined)}
+          />
+        </Box>
+      </Flex>
+      <Space h="md" />
+      {Boolean(form.values.song_id) &&
+        ((game === "maimai" && isMaimaiUtageSongId(form.values.song_id!)) ||
+          (game === "chunithm" && isWorldsEndSongId(form.values.song_id!))) && (
+          <Alert
+            color="yellow"
+            variant="light"
+            icon={<IconAlertCircle />}
+            title="特殊曲目注意"
+            mb="md"
+          >
+            <Text size="sm">
+              你目前选中的是「{game === "maimai" ? "宴会场曲目" : "WORLD'S END 曲目"}
+              」，请确认你要提交的是原曲还是特殊曲目。
+            </Text>
+          </Alert>
+        )}
+      <Checkbox
+        label="我已阅读并理解曲目别名命名规则"
+        {...form.getInputProps("agree", { type: "checkbox" })}
+      />
+      <Space h="xs" />
+      <Paper p="md" withBorder>
+        <Text fz="sm" fw={700} mb="sm">
+          曲目别名命名规则
+        </Text>
+        <List
+          size="xs"
+          icon={
+            <Box h={18}>
+              <Icon color="orange" path={mdiAlertCircle} size={rem(18)} />
+            </Box>
+          }
+        >
+          <List.Item>不建议使用符号（全角或半角）、空格</List.Item>
+          <List.Item>不建议使用重复的别名，除非曲目的知名度很高</List.Item>
+          <List.Item>长度不应过长，且不应包含生僻字</List.Item>
+          <List.Item
+            icon={
+              <Box h={18}>
+                <Icon color="rgb(250,82,82)" path={mdiCancel} size={rem(18)} />
+              </Box>
+            }
+          >
+            不允许包含<Mark>敏感内容</Mark>，或其他令人不适的内容
+          </List.Item>
+          <List.Item
+            icon={
+              <Box h={18}>
+                <Icon color="rgb(250,82,82)" path={mdiCancel} size={rem(18)} />
+              </Box>
+            }
+          >
+            不允许使用容易跟随版本变化而失效的别名
+          </List.Item>
+        </List>
+      </Paper>
+      <Space h="lg" />
+      <Group justify="flex-end">
+        <Button variant="default" onClick={() => onClose()}>
+          取消
+        </Button>
+        <Button type="submit" loading={uploading} disabled={checking || exists || debouncePending}>
+          提交
+        </Button>
+      </Group>
+    </form>
   );
 };
