@@ -187,6 +187,7 @@ export default function Login() {
           {method === "name" && (
             <TextInput
               name="name"
+              autoComplete="username webauthn"
               label="用户名"
               variant="filled"
               placeholder="请输入你的用户名"
@@ -197,6 +198,7 @@ export default function Login() {
           {method === "email" && (
             <TextInput
               name="email"
+              autoComplete="username webauthn"
               label="邮箱"
               variant="filled"
               placeholder="请输入你的邮箱"

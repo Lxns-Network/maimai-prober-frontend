@@ -4,18 +4,30 @@ import { useState } from "react";
 import { authenticatePasskey, getPasskeyLoginChallenge } from "@/utils/api/user";
 import { openAlertModal, openRetryModal } from "@/utils/modal";
 import { startAuthentication } from "@simplewebauthn/browser";
+import type { AuthenticationResponseJSON } from "@simplewebauthn/browser";
 import { navigate } from "vike/client/router";
 import { useQueryState } from "nuqs";
 import { usePageContext } from "vike-react/usePageContext";
 import * as Sentry from "@sentry/react";
 import { getSentryUser, resolvePostLoginTarget } from "@/utils/session";
+import { usePasskeyAutofill } from "@/hooks/usePasskeyAutofill";
 
 export const PasskeyLogin = () => {
   const [loading, setLoading] = useState(false);
   const pageContext = usePageContext();
   const [urlRedirect] = useQueryState("redirect");
 
-  const handlePasskeyLogin = async () => {
+  const requestCredential = async () => {
+    const challengeRes = await getPasskeyLoginChallenge();
+    const challengeData = await challengeRes.json();
+    if (!challengeData.success) {
+      throw new Error(challengeData.message);
+    }
+
+    return startAuthentication({ optionsJSON: challengeData.data.publicKey });
+  };
+
+  const handlePasskeyLogin = async (autofillCredential?: AuthenticationResponseJSON) => {
     setLoading(true);
     try {
       if (!window.PublicKeyCredential) {
@@ -23,18 +35,10 @@ export const PasskeyLogin = () => {
         return;
       }
 
-      const challengeRes = await getPasskeyLoginChallenge();
-      const challengeData = await challengeRes.json();
-      if (!challengeData.success) {
-        throw new Error(challengeData.message);
-      }
-
-      const authenticationResult = await startAuthentication({
-        optionsJSON: challengeData.data.publicKey,
-      });
+      const authenticationResult = autofillCredential ?? (await requestCredential());
 
       if (!authenticationResult) {
-        openRetryModal("登录失败", "通行密钥认证未完成。", handlePasskeyLogin);
+        openRetryModal("登录失败", "通行密钥认证未完成。", () => handlePasskeyLogin());
         return;
       }
 
@@ -43,7 +47,7 @@ export const PasskeyLogin = () => {
       });
       const authData = await authRes.json();
       if (!authData.success) {
-        openRetryModal("登录失败", authData.message, handlePasskeyLogin);
+        openRetryModal("登录失败", authData.message, () => handlePasskeyLogin());
         return;
       }
 
@@ -52,16 +56,18 @@ export const PasskeyLogin = () => {
 
       const redirect = urlRedirect || pageContext.redirect;
       const target = await resolvePostLoginTarget(redirect);
-      navigate(target, { pageContext: { redirect: undefined } });
+      await navigate(target, { pageContext: { redirect: undefined } });
     } catch (error) {
       if ((error as Error).name === "NotAllowedError") {
         return;
       }
-      openRetryModal("登录失败", `${error}`, handlePasskeyLogin);
+      openRetryModal("登录失败", `${error}`, () => handlePasskeyLogin());
     } finally {
       setLoading(false);
     }
   };
+
+  usePasskeyAutofill({ enabled: !loading, onCredential: handlePasskeyLogin });
 
   return (
     <Stack gap="sm" mt="sm">
@@ -70,7 +76,7 @@ export const PasskeyLogin = () => {
         variant="outline"
         leftSection={<IconFingerprint />}
         loading={loading}
-        onClick={handlePasskeyLogin}
+        onClick={() => handlePasskeyLogin()}
       >
         使用通行密钥登录
       </Button>

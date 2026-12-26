@@ -8,6 +8,7 @@ export const queryKeys = {
   user: {
     profile: () => ["user/profile"] as const,
     refresh: () => ["user/refresh"] as const,
+    passkeyChallenge: () => ["user/passkey/challenge"] as const,
   },
   player: {
     root: (game: Game) => [`user/${game}/player`] as const,
