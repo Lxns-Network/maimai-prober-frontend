@@ -129,7 +129,10 @@ export const TagRadarSection = ({ data }: { data: YearInReviewProps }) => {
           {tagGroup === 2 ? (
             <BarChart
               h={300}
-              data={Object.entries(groupTagData[tagGroup]).map(([key, value]) => ({ key, value }))}
+              data={Object.entries(groupTagData[tagGroup] ?? {}).map(([key, value]) => ({
+                key,
+                value,
+              }))}
               dataKey="key"
               series={[{ name: "value", color: "var(--mantine-primary-color-light-color)" }]}
               barProps={{ barSize: 50 }}
@@ -140,7 +143,7 @@ export const TagRadarSection = ({ data }: { data: YearInReviewProps }) => {
           ) : (
             <RadarChart
               h={300}
-              data={Object.entries(groupTagData[tagGroup || 1])
+              data={Object.entries(groupTagData[tagGroup || 1] ?? {})
                 .map(([key, value]) => ({ tag: key, weight: value }))
                 .slice(0, 6)}
               dataKey="tag"

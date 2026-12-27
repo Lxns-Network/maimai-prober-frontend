@@ -22,6 +22,7 @@ import { useMemo } from "react";
 import { ChunithmBestsProps, MaimaiBestsProps } from "@/types/score";
 import { ASSET_URL } from "@/main";
 import { useMediaQuery } from "@mantine/hooks";
+import { formatChunithmValue, truncateChunithmValue } from "@/utils/chunithm/rating";
 
 export const RatingGrowthSection = ({ data }: { data: YearInReviewProps }) => {
   const isMobile = useMediaQuery("(max-width: 768px)");
@@ -41,13 +42,18 @@ export const RatingGrowthSection = ({ data }: { data: YearInReviewProps }) => {
       if (!bests || typeof bests !== "object") return 0;
 
       if ("bests" in bests) {
+        if (data.year >= 2026) {
+          const total = [...bests.bests, ...bests.new_bests].reduce(
+            (sum, score) => sum + truncateChunithmValue(score.rating),
+            0,
+          );
+          return formatChunithmValue(total / 50);
+        }
         const b30Sum = bests.bests.reduce((acc, score) => acc + (score.rating || 0), 0);
-        if (data.year === 2025) {
-          if (bests.new_bests.length === 0) {
-            return (
-              Math.floor(((b30Sum + bests.bests[0].rating * 10) / 40) * 100) / 100 || 0
-            ).toFixed(2);
-          }
+        if (data.year === 2025 && bests.new_bests.length === 0 && bests.bests.length > 0) {
+          return (
+            Math.floor(((b30Sum + bests.bests[0].rating * 10) / 40) * 100) / 100 || 0
+          ).toFixed(2);
         }
         const n20Sum = bests.new_bests.reduce((acc, score) => acc + (score.rating || 0), 0);
         return (Math.floor(((b30Sum + n20Sum) / 50) * 100) / 100 || 0).toFixed(2);
@@ -64,7 +70,7 @@ export const RatingGrowthSection = ({ data }: { data: YearInReviewProps }) => {
       if (!bests) return [];
 
       if ("bests" in bests) {
-        return bests.bests.sort((a, b) => (b.rating || 0) - (a.rating || 0)).slice(0, 6);
+        return [...bests.bests, ...bests.new_bests].sort((a, b) => b.rating - a.rating).slice(0, 6);
       }
 
       if ("standard" in bests && "dx" in bests) {
@@ -98,6 +104,8 @@ export const RatingGrowthSection = ({ data }: { data: YearInReviewProps }) => {
   }, [data]);
 
   if (!growth) return null;
+  const digits = data.game === "maimai" ? 0 : 2;
+  const change = Math.abs(growth.diff).toFixed(digits);
 
   return (
     <Card shadow="md" withBorder radius="md" p="xl">
@@ -106,18 +114,12 @@ export const RatingGrowthSection = ({ data }: { data: YearInReviewProps }) => {
           <Text opacity={0.7} fw={700} tt="uppercase">
             能力成长轨迹
           </Text>
-          <Title
-            order={3}
-            fw={900}
-            style={{ fontSize: "32px", marginTop: "var(--mantine-spacing-xs)" }}
-          >
-            {data.year} 年，你的 Rating {growth.isPositive ? "提升" : "下降"}了{" "}
-            {data.game === "maimai"
-              ? Math.abs(growth.diff).toFixed(0)
-              : Math.abs(growth.diff).toFixed(2)}
-            ！
+          <Title order={3} fw={900} fz={{ base: 24, sm: 32 }} mt="xs">
+            {growth.diff === 0
+              ? `年初和年末的 Rating 都是 ${growth.new}`
+              : `${data.year} 年，你的 Rating ${growth.isPositive ? "提升" : "下降"}了 ${change}！`}
           </Title>
-          {data.game === "chunithm" && (
+          {data.game === "chunithm" && data.year === 2025 && (
             <Text mt="xs" size="xs" c="dimmed">
               ※ Recent 10 均为 Best #1 曲目，最终结果为理论不推分最高 Rating。
             </Text>
@@ -191,7 +193,7 @@ export const RatingGrowthSection = ({ data }: { data: YearInReviewProps }) => {
             variant="light"
           >
             {growth.isPositive ? "+" : ""}
-            {data.game === "maimai" ? growth.diff.toFixed(0) : growth.diff.toFixed(2)}
+            {growth.diff.toFixed(digits)}
           </Badge>
 
           <Box ta="right">

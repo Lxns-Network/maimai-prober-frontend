@@ -1,9 +1,45 @@
 import { describe, expect, it } from "vitest";
+import route from "@/pages/(csr)/year-in-review/+route";
+import { onBeforePrerenderStart } from "@/pages/(csr)/year-in-review/+onBeforePrerenderStart";
 import {
   getGameChartData,
   getLatestVersionTitle,
   getLatestVersionUploads,
+  getReviewWindow,
+  getUploadHighlights,
 } from "@/utils/yearInReview.ts";
+
+describe("2026 年度总结", () => {
+  it("同时支持个人、分享路由和预渲染入口", () => {
+    expect(onBeforePrerenderStart()).toContain("/year-in-review/2026");
+    expect(route({ urlPathname: "/year-in-review/2026" })).toEqual({
+      routeParams: { year: "2026" },
+    });
+    expect(route({ urlPathname: "/year-in-review/2026/demo" })).toEqual({
+      routeParams: { year: "2026", "*": "demo" },
+    });
+    expect(route({ urlPathname: "/year-in-review/2027" })).toBe(false);
+  });
+
+  it("按北京时间从次年元旦开放生成，持续一个自然年", () => {
+    const midnight = Date.parse("2026-12-31T16:00:00Z");
+    expect(getReviewWindow(2026, midnight - 1).upcoming).toBe(true);
+    expect(getReviewWindow(2026, midnight)).toMatchObject({ upcoming: false, expired: false });
+    expect(getReviewWindow(2025, midnight).expired).toBe(true);
+  });
+
+  it("跨月累计连续上传天数，跳过空白日期，并列时取最早日期", () => {
+    expect(
+      getUploadHighlights({
+        "2026-02-01": 9,
+        "2026-01-31": 9,
+        "2026-02-03": 2,
+        "2026-02-04": 3,
+      }),
+    ).toEqual({ peak: "2026-01-31", peakUploads: 9, longest: 2, streakStart: "2026-01-31" });
+    expect(getUploadHighlights({})).toBeNull();
+  });
+});
 
 describe("YearInReview summary helpers", () => {
   it("returns descending version buckets with distinct colors for maimai 2026", () => {
@@ -52,6 +88,7 @@ describe("YearInReview summary helpers", () => {
     expect(getLatestVersionTitle("maimai", 2024)).toBe("舞萌 DX 2024");
     expect(getLatestVersionTitle("maimai", 2025)).toBe("舞萌 DX 2025");
     expect(getLatestVersionTitle("maimai", 2026)).toBe("舞萌 DX 2026");
+    expect(getLatestVersionTitle("maimai", 2026, 26000)).toBe("舞萌 DX 2026 和 2027");
     expect(getLatestVersionTitle("chunithm", 2024)).toBe("中二节奏 2025");
     expect(getLatestVersionTitle("chunithm", 2025)).toBe("中二节奏 2026");
     expect(getLatestVersionTitle("chunithm", 2026)).toBe("中二节奏 2027");

@@ -20,7 +20,7 @@ import { ASSET_URL } from "@/main";
 import { IconPhotoOff } from "@tabler/icons-react";
 import useSongListStore from "@/hooks/useSongListStore.ts";
 import { useShallow } from "zustand/react/shallow";
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { ColorExtractor } from "react-color-extractor";
 import { Game } from "@/types/game";
 import { useMediaQuery } from "@mantine/hooks";
@@ -64,7 +64,7 @@ export const SongRankingSection = ({ data }: { data: YearInReviewProps }) => {
 
     return (
       <Grid.Col
-        key={key}
+        key={index}
         span={small ? 12 : 4}
         order={small ? index : [1, 0, 2][index]}
         mt={small ? 0 : [0, 50, 100][index]}
@@ -90,7 +90,9 @@ export const SongRankingSection = ({ data }: { data: YearInReviewProps }) => {
             padding="xl"
             ta="center"
           >
-            <SongImage game={data.game} id={parseInt(key)} />
+            {value > 0 && (
+              <SongImage game={data.game} id={songList.getSongResourceId(parseInt(key))} />
+            )}
             {value === 0 ? (
               <Text fz="xl" fw={500} lh="xs" className={classes.cardTitle} mt="md">
                 虚位以待
@@ -132,9 +134,8 @@ export const SongRankingSection = ({ data }: { data: YearInReviewProps }) => {
             const song = songList.find(parseInt(key));
 
             return (
-              <>
+              <Fragment key={index}>
                 <Box
-                  key={index}
                   w="100%"
                   style={{
                     marginTop: index === 0 ? 0 : rem(8),
@@ -165,7 +166,7 @@ export const SongRankingSection = ({ data }: { data: YearInReviewProps }) => {
                   </Group>
                 </Box>
                 {index !== sortedEntries.length - 4 && <Divider variant="dashed" />}
-              </>
+              </Fragment>
             );
           })}
         </Stack>

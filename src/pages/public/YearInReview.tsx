@@ -37,6 +37,7 @@ import useGame from "@/hooks/useGame.ts";
 import { fetchAPI } from "@/utils/api/api.ts";
 import { notifications } from "@mantine/notifications";
 import { isSupportedYear } from "@/pages/(csr)/year-in-review/config";
+import { isTokenUndefined } from "@/utils/session";
 import { ChunithmBestsProps, MaimaiBestsProps } from "@/types/score";
 import { navigate } from "vike/client/router";
 import { usePageContext } from "vike-react/usePageContext";
@@ -55,6 +56,7 @@ export interface YearInReviewProps {
   };
   player_most_uploaded_songs: Record<number, number>;
   player_upload_days: number;
+  player_daily_uploads?: Record<string, number>;
   player_tags: Record<number, number>;
   player_monthly_uploads: Record<number, number>;
   player_hourly_uploads: Record<number, number>;
@@ -116,10 +118,10 @@ const YearInReviewContent = ({ data, onCreateShareLink }: YearInReviewContentPro
         <Center ta="center" mb={50}>
           <div>
             <Title order={1} mb="xs" fw={900}>
-              全年数据大揭秘
+              全年上传概览
             </Title>
             <Text size="lg" c="dimmed">
-              你全年上传了多少谱面？答案比你想的更疯狂！
+              看看这一年，你在哪些版本的曲目上留下了成绩。
             </Text>
           </div>
         </Center>
@@ -144,7 +146,7 @@ const YearInReviewContent = ({ data, onCreateShareLink }: YearInReviewContentPro
         </LazyLoadSection>
       </Container>
 
-      {data.game === "maimai" && (
+      {data.game === "maimai" && Object.values(data.player_tags).some((weight) => weight > 0) && (
         <Container className={classes.section} mt={rem(100)}>
           <Center ta="center" mb={16}>
             <div>
@@ -166,10 +168,10 @@ const YearInReviewContent = ({ data, onCreateShareLink }: YearInReviewContentPro
         <Center ta="center" mb={50}>
           <div>
             <Title order={1} mb="xs" fw={900}>
-              每日上传小秘密
+              这一年的上传节奏
             </Title>
             <Text size="lg" c="dimmed">
-              你的上传节奏如何？来看看你的一年上传时间线吧！
+              你在哪个月、哪个时段最常上传成绩？
             </Text>
           </div>
         </Center>
@@ -182,10 +184,10 @@ const YearInReviewContent = ({ data, onCreateShareLink }: YearInReviewContentPro
         <Center ta="center" mb={50}>
           <div>
             <Title order={1} mb="xs" fw={900}>
-              月度上传冠军揭晓
+              每月最常上传的曲目
             </Title>
             <Text size="lg" c="dimmed">
-              月度最爱，12 位冠军曲目谁能赢得全年的殊荣？
+              按月回顾上传次数最多的三首曲目。
             </Text>
           </div>
         </Center>
@@ -213,7 +215,7 @@ const YearInReviewContent = ({ data, onCreateShareLink }: YearInReviewContentPro
           </Container>
         )}
 
-      {data.year >= 2025 && data.rating_growth && (
+      {data.rating_growth?.earliest_bests && data.rating_growth.latest_bests && (
         <Container className={classes.section} mt={rem(100)}>
           <Center ta="center" mb={50}>
             <div>
@@ -221,7 +223,7 @@ const YearInReviewContent = ({ data, onCreateShareLink }: YearInReviewContentPro
                 Rating 成长之路
               </Title>
               <Text size="lg" c="dimmed">
-                从年初到年末，你的能力提升了多少？
+                从第一次上传到最后一次，你的 Rating 有什么变化？
               </Text>
             </div>
           </Center>
@@ -230,7 +232,7 @@ const YearInReviewContent = ({ data, onCreateShareLink }: YearInReviewContentPro
           </LazyLoadSection>
 
           <Text fz="xs" mt="lg" c="dimmed" ta="center">
-            ※ 年初、年末指你在该年度内的首次、最后一次游玩记录所对应的 Rating。
+            年初和年末分别取当年首次、最后一次上传成绩时的 Rating。
           </Text>
         </Container>
       )}
@@ -283,7 +285,7 @@ const YearInReviewContent = ({ data, onCreateShareLink }: YearInReviewContentPro
 };
 
 export default function YearInReview() {
-  const [game] = useGame();
+  const [game] = useGame({ getInitialValueInEffect: false });
   const pageContext = usePageContext();
   const year = pageContext.routeParams?.year
     ? parseInt(pageContext.routeParams.year)
@@ -296,9 +298,25 @@ export default function YearInReview() {
   };
 
   const shareToken = getShareTokenFromUrl() || pageContext.routeParams?.["*"];
+  return (
+    <ReviewPage
+      key={`${game}-${year}-${shareToken}`}
+      game={game}
+      year={year}
+      shareToken={shareToken}
+    />
+  );
+}
+
+function ReviewPage({ game, year, shareToken }: { game: Game; year: number; shareToken?: string }) {
   const [agree, setAgree] = useState(false);
 
-  const { data, isLoading, error, refetch } = useYearInReview(game, year, shareToken, agree);
+  const { data, isLoading, error, refetch, upcoming, expired } = useYearInReview(
+    game,
+    year,
+    shareToken,
+    agree,
+  );
   const missingDataMessage =
     error?.message === "player not found"
       ? "未找到对应的玩家数据，请先同步游戏数据。"
@@ -309,7 +327,7 @@ export default function YearInReview() {
   const clipboard = useClipboard({ timeout: 500 });
   const theme = useMantineTheme();
   const small = useMediaQuery(`(max-width: ${theme.breakpoints.xs})`);
-  const isLoggedOut = !localStorage.getItem("token");
+  const isLoggedOut = isTokenUndefined();
 
   useEffect(() => {
     if (isLoggedOut && !shareToken) {
@@ -326,7 +344,6 @@ export default function YearInReview() {
     if (data) {
       document.title = `${data.player_name} 的 ${year} 年度总结 | maimai DX 查分器`;
 
-      setAgree(false);
       if (shareToken) {
         setShareLink(`${window.location.origin}/year-in-review/${year}/${shareToken}`);
       }
@@ -389,11 +406,14 @@ ${url}`);
   const faqData = [
     {
       title: "年度总结的数据来源是什么？",
-      content: `本页面的数据来源于您在查分器上传的谱面成绩。如果您 ${year} 年内在查分器上传了谱面成绩，那么您可以在本页面看到您的数据。我们不保证数据的准确性，结果仅供参考。`,
+      content: `年度总结根据你在 ${year} 年上传到查分器的谱面成绩生成。首次生成后，统计结果会保存下来，方便日后回顾。`,
     },
     {
       title: "本页面统计的次数是什么？",
-      content: `本页面统计的次数是您在 ${year} 年内上传的谱面成绩个数，而非单次上传的次数。`,
+      content:
+        year >= 2026
+          ? `上传量按谱面成绩统计。同一谱面多次上传相同${(data?.game ?? game) === "maimai" ? "达成率" : "分数"}时，按首次上传的日期计一次。`
+          : `上传量按你在 ${year} 年内上传的谱面成绩条数统计。`,
     },
     {
       title: "别人能看到我的数据吗？",
@@ -402,7 +422,7 @@ ${url}`);
     },
     {
       title: "统计范围是什么时候到什么时候？",
-      content: `本页面的数据统计范围是 ${year} 年 1 月 1 日至 12 月 31 日，以成绩的上传时间（而非实际游玩时间）为准。`,
+      content: `按北京时间统计 ${year} 年 1 月 1 日至 12 月 31 日上传的成绩，以查分器记录的上传时间为准。`,
     },
   ];
 
@@ -443,8 +463,7 @@ ${url}`);
 
           <Container p={0}>
             <Text size="lg" c="dimmed" className={classes.description}>
-              你在 {year}{" "}
-              年度上传了多少谱面？你的最爱是哪首曲目？你的标签雷达是什么样的？你的每日上传节奏又是怎样的呢？让我们一起揭晓！
+              回顾 {year} 年最常上传的曲目、上传节奏和 Rating 变化。
             </Text>
           </Container>
 
@@ -479,40 +498,31 @@ ${url}`);
           </Container>
         )}
 
-        {error && (
+        {upcoming || error?.message === "agree is required" ? (
           <Container className={classes.section}>
-            {error.message === "agree is required" || error.message === "invalid year" ? (
-              <Group mt="lg">
-                <Button
-                  size={small ? "md" : "lg"}
-                  onClick={() => setAgree(true)}
-                  rightSection={<IconArrowRight />}
-                  disabled={
-                    new Date(`${year + 1}-01-01 00:00:00`).getTime() > new Date().getTime() ||
-                    new Date().getFullYear() > year + 1
-                  }
-                >
-                  生成数据
-                </Button>
-                {new Date().getFullYear() > year + 1 && (
-                  <Text c="dimmed">您已超过该年度总结的数据生成期限</Text>
-                )}
-                {new Date(`${year + 1}-01-01 00:00:00`).getTime() > new Date().getTime() && (
-                  <Text c="dimmed">
-                    {new Date(`${year + 1}-01-01`).toLocaleDateString()} 后可生成数据
-                  </Text>
-                )}
-              </Group>
-            ) : (
-              <Box mt={50}>
-                <QueryErrorState
-                  title="数据加载失败"
-                  description={missingDataMessage ?? error}
-                  onRetry={missingDataMessage ? undefined : refetch}
-                />
-              </Box>
-            )}
+            <Group mt="lg">
+              <Button
+                size={small ? "md" : "lg"}
+                onClick={() => setAgree(true)}
+                rightSection={<IconArrowRight />}
+                disabled={upcoming || expired}
+              >
+                生成数据
+              </Button>
+              {expired && <Text c="dimmed">您已超过该年度总结的数据生成期限</Text>}
+              {upcoming && <Text c="dimmed">北京时间 {year + 1} 年 1 月 1 日 00:00 开放生成</Text>}
+            </Group>
           </Container>
+        ) : (
+          error && (
+            <Container className={classes.section} mt={50}>
+              <QueryErrorState
+                title="数据加载失败"
+                description={missingDataMessage ?? error}
+                onRetry={missingDataMessage ? undefined : refetch}
+              />
+            </Container>
+          )
         )}
 
         {data && <YearInReviewContent data={data} onCreateShareLink={createShareLink} />}

@@ -1,5 +1,32 @@
 import { Game } from "@/types/game";
 
+export function getReviewWindow(year: number, now = Date.now()) {
+  const opensAt = Date.parse(`${year + 1}-01-01T00:00:00+08:00`);
+  const closesAt = Date.parse(`${year + 2}-01-01T00:00:00+08:00`);
+  return { opensAt, closesAt, upcoming: now < opensAt, expired: now >= closesAt };
+}
+
+/** 单日上传量或连续上传天数并列时，取年内最早的记录。 */
+export function getUploadHighlights(daily: Record<string, number>) {
+  const dates = Object.keys(daily).sort();
+  if (dates.length === 0) return null;
+
+  let peak = dates[0];
+  let start = 0;
+  let longest = 1;
+  let streakStart = dates[0];
+  for (let i = 1; i < dates.length; i++) {
+    if (daily[dates[i]] > daily[peak]) peak = dates[i];
+    if (Date.parse(dates[i]) - Date.parse(dates[i - 1]) !== 24 * 60 * 60 * 1000) start = i;
+    const length = i - start + 1;
+    if (length > longest) {
+      longest = length;
+      streakStart = dates[start];
+    }
+  }
+  return { peak, peakUploads: daily[peak], longest, streakStart };
+}
+
 export interface YearChartVersionItem {
   id: number;
   name: string;
@@ -74,13 +101,14 @@ export function getLatestVersionUploads(
   }, 0);
 }
 
-export function getLatestVersionTitle(game: Game, year: number): string {
+export function getLatestVersionTitle(game: Game, year: number, latestVersion?: number): string {
   switch (year) {
     case 2024:
       return game === "maimai" ? "舞萌 DX 2024" : "中二节奏 2025";
     case 2025:
       return game === "maimai" ? "舞萌 DX 2025" : "中二节奏 2026";
     case 2026:
+      if (game === "maimai" && latestVersion === 26000) return "舞萌 DX 2026 和 2027";
       return game === "maimai" ? "舞萌 DX 2026" : "中二节奏 2027";
     default:
       return "";
