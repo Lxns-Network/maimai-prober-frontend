@@ -1,6 +1,7 @@
 import { YearInReviewProps } from "@/pages/public/YearInReview.tsx";
 import {
   Box,
+  Anchor,
   Card,
   Text,
   Avatar,
@@ -15,9 +16,12 @@ import {
   Paper,
   useMantineTheme,
 } from "@mantine/core";
+import { getRankMedalColor } from "@/utils/color";
+import { songUrl } from "@/utils/gameQuery";
+import { reviewMonths } from "@/utils/yearInReview";
 import classes from "./SongRankingSection.module.css";
 import { ASSET_URL } from "@/main";
-import { IconPhotoOff } from "@tabler/icons-react";
+import { IconPhotoOff, IconTrophy } from "@tabler/icons-react";
 import useSongListStore from "@/hooks/useSongListStore.ts";
 import { useShallow } from "zustand/react/shallow";
 import { Fragment, useState } from "react";
@@ -49,7 +53,13 @@ const SongImage = ({ game, id }: { game: Game; id: number }) => {
   );
 };
 
-export const SongRankingSection = ({ data }: { data: YearInReviewProps }) => {
+export const SongRankingSection = ({
+  data,
+  onSelect,
+}: {
+  data: YearInReviewProps;
+  onSelect: (id: number, month: number) => void;
+}) => {
   const { songList } = useSongListStore(useShallow((state) => ({ songList: state[data.game] })));
   const theme = useMantineTheme();
   const small = useMediaQuery(`(max-width: ${theme.breakpoints.sm})`);
@@ -57,6 +67,32 @@ export const SongRankingSection = ({ data }: { data: YearInReviewProps }) => {
   const sortedEntries = Object.entries(data.player_most_uploaded_songs).sort((a, b) => b[1] - a[1]);
   while (sortedEntries.length < 10) {
     sortedEntries.push(["0", 0]);
+  }
+
+  function monthBadges(id: number, centered = false) {
+    if (data.year !== 2026) return null;
+    const months = reviewMonths(data.player_song_timeline, id);
+    if (!months.length) return null;
+    return (
+      <Group gap={6} mt="xs" justify={centered ? "center" : "flex-start"}>
+        {months.map(({ month, rank }) => (
+          <Badge
+            key={month}
+            component="button"
+            type="button"
+            variant="light"
+            color={getRankMedalColor(rank)}
+            leftSection={<IconTrophy size={14} aria-hidden />}
+            size="lg"
+            px={6}
+            style={{ cursor: "pointer" }}
+            onClick={() => onSelect(id, month)}
+          >
+            {month} 月 · 第 {rank} 名
+          </Badge>
+        ))}
+      </Group>
+    );
   }
 
   const songCards = sortedEntries.slice(0, 3).map(([key, value], index) => {
@@ -78,7 +114,7 @@ export const SongRankingSection = ({ data }: { data: YearInReviewProps }) => {
             </Text>
           }
           size={32}
-          color={["yellow", "gray", "orange"][index]}
+          color={getRankMedalColor(index + 1)}
           zIndex={1}
         >
           <Card
@@ -89,6 +125,7 @@ export const SongRankingSection = ({ data }: { data: YearInReviewProps }) => {
             className={classes.card}
             padding="xl"
             ta="center"
+            style={{ overflowWrap: "anywhere" }}
           >
             {value > 0 && (
               <SongImage game={data.game} id={songList.getSongResourceId(parseInt(key))} />
@@ -99,7 +136,10 @@ export const SongRankingSection = ({ data }: { data: YearInReviewProps }) => {
               </Text>
             ) : (
               <>
-                <Text
+                <Anchor
+                  href={songUrl(data.game, Number(key))}
+                  c="inherit"
+                  underline="hover"
                   fz="xl"
                   fw={500}
                   lh="xs"
@@ -108,13 +148,14 @@ export const SongRankingSection = ({ data }: { data: YearInReviewProps }) => {
                   textWrap="balance"
                 >
                   {song ? song.title : "未知曲目"}
-                </Text>
+                </Anchor>
                 <Text c="dimmed" mt={4}>
                   {song ? song.artist : "未知艺术家"}
                 </Text>
                 <Text c="dimmed" mt="sm">
                   {value} 次上传
                 </Text>
+                {monthBadges(Number(key), true)}
               </>
             )}
           </Card>
@@ -142,21 +183,28 @@ export const SongRankingSection = ({ data }: { data: YearInReviewProps }) => {
                     marginBottom: index === sortedEntries.length - 4 ? 0 : rem(8),
                   }}
                 >
-                  <Group>
+                  <Group wrap="nowrap">
                     <Badge variant="light" size="xl" circle>
                       {index + 4}
                     </Badge>
-                    <Box flex={1}>
+                    <Box flex={1} miw={0} style={{ overflowWrap: "anywhere" }}>
                       {value === 0 ? (
                         <Text fz="xl" flex={1}>
                           虚位以待
                         </Text>
                       ) : (
                         <>
-                          <Text fz="xl" textWrap="balance">
+                          <Anchor
+                            href={songUrl(data.game, Number(key))}
+                            c="inherit"
+                            underline="hover"
+                            fz="xl"
+                            textWrap="balance"
+                          >
                             {song ? song.title : "未知曲目"}
-                          </Text>
+                          </Anchor>
                           <Text c="dimmed">{song ? song.artist : "未知艺术家"}</Text>
+                          {monthBadges(Number(key))}
                         </>
                       )}
                     </Box>

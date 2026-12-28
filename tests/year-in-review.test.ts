@@ -7,9 +7,49 @@ import {
   getLatestVersionUploads,
   getReviewWindow,
   getUploadHighlights,
+  formatShare,
+  reviewGenres,
+  reviewMonths,
+  reviewMilestones,
+  reviewRating,
+  timeSlot,
 } from "@/utils/yearInReview.ts";
 
 describe("2026 年度总结", () => {
+  it("展示非零小占比、完整曲风和两小时上传区间", () => {
+    expect(formatShare(5, 1779)).toBe("<1%");
+    expect(formatShare(0, 1779)).toBe("0%");
+    expect(timeSlot(0)).toBe("00:00–01:59");
+    expect(timeSlot(22)).toBe("22:00–23:59");
+    const genres = reviewGenres({ maimai: 8, B: 7, C: 6, D: 5, E: 4, F: 3, POPSアニメ: 2 });
+    expect(genres[6]).toEqual({ name: "流行 & 动漫", value: 2 });
+  });
+
+  it("按月份列出一首歌进过的月榜和当月名次", () => {
+    expect(reviewMonths({ 11: [2, 1010], 6: [1010], 2: [], 1: [2] }, 1010)).toEqual([
+      { month: 6, rank: 1 },
+      { month: 11, rank: 2 },
+    ]);
+  });
+
+  it("以首条记录为起点，首次达到的最高框色只计一次", () => {
+    const result = reviewMilestones("chunithm", 15.25, 16.05, {
+      "2026-04-12": 16.05,
+      "2026-02-03": 16.01,
+      "2026-03-01": 15.99,
+      "2026-01-01": 15.4,
+    });
+    expect(result.milestone).toEqual({ date: "2026-02-03", threshold: 16, rating: 16.01 });
+    expect(result.bestDay).toEqual({ date: "2026-02-03", gain: 0.61 });
+    expect(result.next).toBe(16.25);
+    const previous = reviewMilestones("maimai", 15000, 15001, {
+      "2026-08-01": 14999,
+      "2026-08-02": 15001,
+    });
+    expect(previous.milestone).toBeUndefined();
+    expect(previous.next).toBe(15500);
+  });
+
   it("同时支持个人、分享路由和预渲染入口", () => {
     expect(onBeforePrerenderStart()).toContain("/year-in-review/2026");
     expect(route({ urlPathname: "/year-in-review/2026" })).toEqual({
@@ -36,12 +76,66 @@ describe("2026 年度总结", () => {
         "2026-02-03": 2,
         "2026-02-04": 3,
       }),
-    ).toEqual({ peak: "2026-01-31", peakUploads: 9, longest: 2, streakStart: "2026-01-31" });
+    ).toEqual({
+      peak: "2026-01-31",
+      peakUploads: 9,
+      longest: 2,
+      streakStart: "2026-01-31",
+      streakEnd: "2026-02-01",
+    });
     expect(getUploadHighlights({})).toBeNull();
   });
 });
 
 describe("YearInReview summary helpers", () => {
+  it("按总结年份统计舞萌旧版新曲，兼容跨版本生成的存档", () => {
+    const uploads = { 24000: 4, 25000: 5, 25500: 6, 26000: 7 };
+    expect(getLatestVersionUploads("maimai", 2024, 25000, uploads)).toBe(4);
+    expect(getLatestVersionUploads("maimai", 2025, 26000, uploads)).toBe(5);
+    expect(getLatestVersionUploads("maimai", 2025, 25500, { 24000: 2 })).toBe(0);
+  });
+
+  it("中二节奏跨版本时分别使用两次快照的评分规则，即使新曲列表为空", () => {
+    const score = {
+      id: 456,
+      song_name: "ケロ⑨destiny",
+      level: "13+",
+      level_index: 3,
+      score: 1000000,
+      rating: 14.8,
+      over_power: 60,
+      clear: "clear",
+      full_combo: "",
+      full_chain: "",
+      rank: "ss",
+      upload_time: "2025-01-31T12:00:00Z",
+    };
+    const bests = { bests: [score], selections: [], new_bests: [] };
+    const before = { ...bests, uses_recent: true };
+    const after = { ...bests, uses_recent: false };
+    expect(
+      reviewRating({
+        game: "chunithm",
+        year: 2025,
+        rating_growth: { earliest_bests: before, latest_bests: after },
+      }),
+    ).toMatchObject({ start: 4.07, end: 0.29, usesRecent: true });
+    expect(
+      reviewRating({
+        game: "chunithm",
+        year: 2025,
+        rating_growth: { earliest_bests: after, latest_bests: after },
+      }),
+    ).toMatchObject({ start: 0.29, end: 0.29, usesRecent: false });
+    expect(
+      reviewRating({
+        game: "chunithm",
+        year: 2025,
+        rating_growth: { earliest_bests: bests, latest_bests: bests },
+      }),
+    ).toMatchObject({ start: 4.07, end: 4.07 });
+  });
+
   it("returns descending version buckets with distinct colors for maimai 2026", () => {
     const chart = getGameChartData("maimai", 2026);
     expect(chart.map((item) => item.id)).toEqual([

@@ -10,7 +10,7 @@ import {
 import { Heatmap } from "@mantine/charts";
 import { useElementSize } from "@mantine/hooks";
 import classes from "@/components/Profile/Profile.module.css";
-import { useMemo } from "react";
+import { type ReactNode, useMemo } from "react";
 import { usePlayerHeatmap } from "@/hooks/queries/usePlayerHeatmap.ts";
 import { QueryErrorState } from "@/components/QueryErrorState";
 import useGame from "@/hooks/useGame.ts";
@@ -36,11 +36,13 @@ export const ScoreHeatmapCard = ({
   isLoading,
   placeholder,
   year,
+  children,
 }: {
   heatmap?: Record<string, number>;
   isLoading: boolean;
   placeholder?: string;
   year?: number;
+  children?: ReactNode;
 }) => {
   const computedColorScheme = useComputedColorScheme("light");
   const { ref, width } = useElementSize();
@@ -76,7 +78,14 @@ export const ScoreHeatmapCard = ({
   }, [placeholder, heatmap]);
 
   return (
-    <Card ref={year ? ref : undefined} className={classes.card} withBorder radius="md" p={0}>
+    <Card
+      ref={year ? ref : undefined}
+      className={classes.card}
+      withBorder
+      shadow={year ? "md" : undefined}
+      radius="md"
+      p={0}
+    >
       {!isLoading && placeholder && (
         <Overlay
           color={computedColorScheme === "dark" ? "#000" : "#FFF"}
@@ -111,6 +120,13 @@ export const ScoreHeatmapCard = ({
               withMonthLabels
               withWeekdayLabels
               withTooltip
+              getRectProps={
+                year
+                  ? ({ date: day }) => ({
+                      "aria-label": day + " · 上传 " + (heatmap?.[day] ?? 0) + " 条",
+                    })
+                  : undefined
+              }
               monthLabels={[
                 "一月",
                 "二月",
@@ -128,12 +144,13 @@ export const ScoreHeatmapCard = ({
               weekdayLabels={["周日", "周一", "", "周三", "", "周五", ""]}
               getTooltipLabel={({ date }) => {
                 const original = heatmap?.[date] ?? 0;
-                return `${date} – ${original} 个成绩`;
+                return year ? `${date} · 上传 ${original} 条` : `${date} – ${original} 个成绩`;
               }}
             />
           ))}
         </Stack>
       </ScrollArea>
+      {children}
     </Card>
   );
 };

@@ -23,6 +23,8 @@
   },
   "dependencies": {
     "@cap.js/widget": "0.1.65",
+    "@fontsource/barlow-condensed": "6.0.1",
+    "@fontsource/noto-sans-sc": "6.0.0",
     "@lxns-network/chunithm-chart-engine": "workspace:*",
     "@lxns-network/maimai-chart-engine": "workspace:*",
     "@mantine/charts": "9.5.1",
@@ -67,6 +69,7 @@
     "pako": "2.1.0",
     "postcss-mixins": "9.0.4",
     "postcss-nested": "6.2.0",
+    "qrcode-generator": "2.0.4",
     "react": "19.2.8",
     "react-color-extractor": "1.1.2",
     "react-dom": "19.2.8",

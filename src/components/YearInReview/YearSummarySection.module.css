@@ -1,5 +1,6 @@
 .card {
-  height: 440px;
+  min-height: 440px;
+  height: 100%;
   padding: var(--mantine-spacing-xl);
   display: flex;
   flex-direction: column;

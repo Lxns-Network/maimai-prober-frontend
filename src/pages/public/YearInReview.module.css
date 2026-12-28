@@ -1,5 +1,7 @@
 .root {
   position: relative;
+  /* 图表按容器宽度重排时，避免浏览器再次移动已由路由恢复的滚动位置。 */
+  overflow-anchor: none;
   padding-top: 100px;
   padding-bottom: 100px;
 
