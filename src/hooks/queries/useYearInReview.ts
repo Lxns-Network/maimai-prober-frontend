@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Game } from "@/types/game";
 import { YearInReviewProps } from "@/pages/public/YearInReview.tsx";
 import { useEffect, useState } from "react";
@@ -27,9 +27,11 @@ export function useReviewWindow(year: number, shareToken?: string) {
 
 export const useYearInReview = (game: Game, year: number, shareToken?: string, agree?: boolean) => {
   const { upcoming, expired } = useReviewWindow(year, shareToken);
+  const queryClient = useQueryClient();
+  const queryKey = queryKeys.player.yearInReview(game, year, shareToken, agree);
 
   const { data, error, isLoading, refetch } = useQuery<YearInReviewProps>({
-    queryKey: queryKeys.player.yearInReview(game, year, shareToken, agree),
+    queryKey,
     enabled: !!shareToken || (!upcoming && !isTokenUndefined()),
     staleTime: Infinity,
     refetchInterval: ({ state }) => (isReviewPending(state.error) ? 10_000 : false),
@@ -39,6 +41,10 @@ export const useYearInReview = (game: Game, year: number, shareToken?: string, a
 
   return {
     data,
+    setShareToken: (token: string) =>
+      queryClient.setQueryData<YearInReviewProps>(queryKey, (review) =>
+        review ? { ...review, share_token: token } : undefined,
+      ),
     isLoading,
     waitingForSite: isReviewPending(error),
     error,

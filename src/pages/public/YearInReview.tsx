@@ -51,6 +51,7 @@ export type ReviewBests = MaimaiBestsProps | (ChunithmBestsProps & { uses_recent
 export interface YearInReviewProps {
   game: Game;
   year: number;
+  share_token?: string;
   latest_version: number;
   player_name: string;
   player_avatar_id: number;
@@ -261,6 +262,7 @@ function ReviewPage({ game, year, shareToken }: { game: Game; year: number; shar
 
   const {
     data,
+    setShareToken,
     isLoading,
     waitingForSite,
     error,
@@ -276,9 +278,8 @@ function ReviewPage({ game, year, shareToken }: { game: Game; year: number; shar
       : error?.message === "score not found"
         ? `您在 ${year} 年内没有上传过谱面成绩。`
         : null;
-  const [generatedToken, setGeneratedToken] = useState("");
   const [busy, setBusy] = useState(false);
-  const token = shareToken || generatedToken;
+  const token = shareToken || data?.share_token;
   const shareUrl = (token: string) =>
     `${window.location.origin}/year-in-review/${year}/${token}?game=${data?.game ?? game}`;
   const shareLink = token ? shareUrl(token) : "";
@@ -333,7 +334,7 @@ function ReviewPage({ game, year, shareToken }: { game: Game; year: number; shar
           const result = await res.json();
           if (!result.success || !result.data?.share_token)
             throw new Error(result.message || "未获取到分享链接");
-          setGeneratedToken(result.data.share_token);
+          setShareToken(result.data.share_token);
           await copy(shareUrl(result.data.share_token));
         } catch (error) {
           notifications.show({
