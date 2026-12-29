@@ -1,6 +1,8 @@
 import { Card, Grid, Text, Title } from "@mantine/core";
 import classes from "./YearSummarySection.module.css";
-import { DonutChart } from "@mantine/charts";
+import { ReviewRing } from "./ReviewCharts";
+import { ASSET_URL } from "@/main";
+import useSongListStore from "@/hooks/useSongListStore";
 import { Game } from "@/types/game";
 import { YearInReviewProps } from "@/pages/public/YearInReview.tsx";
 import {
@@ -14,17 +16,27 @@ interface CardImageProps {
   image: number;
   title: string;
   description: string;
-  percentage?: number;
+  caption: string;
+  active?: boolean;
 }
 
-const CardImage = ({ game, image, title, description, percentage }: CardImageProps) => {
+export const ReviewImageCard = ({
+  game,
+  image,
+  title,
+  description,
+  caption,
+  active,
+}: CardImageProps) => {
+  const compact = active !== undefined;
   return (
     <Card
       shadow="md"
       radius="md"
+      mod={{ compact, active }}
       style={{
-        backgroundImage: `url(https://assets.lxns.net/${game}/jacket/${image}.png!webp)`,
-        boxShadow: "inset 0 0 0 2000px rgba(0, 0, 0, 0.5)",
+        backgroundImage: `url(${ASSET_URL}/${game}/jacket/${image}.png!webp)`,
+        boxShadow: compact ? undefined : "inset 0 0 0 2000px rgba(0, 0, 0, 0.5)",
       }}
       className={[classes.card, classes.cardImage].join(" ")}
     >
@@ -34,7 +46,7 @@ const CardImage = ({ game, image, title, description, percentage }: CardImagePro
           {title}
         </Title>
       </div>
-      <Text className={classes.description}>占查分器全年上传谱面的 {percentage}%</Text>
+      <Text className={classes.description}>{caption}</Text>
     </Card>
   );
 };
@@ -44,10 +56,10 @@ export const YearSummarySection = ({ data }: { data: YearInReviewProps }) => {
     (sum, value) => sum + value,
     0,
   );
+  const songList = useSongListStore((state) => state[data.game]);
   const dayInYearPercentage = (() => {
-    const currentYear = new Date().getFullYear();
     const isLeapYear = (year: number) => (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
-    const daysInYear = isLeapYear(currentYear) ? 366 : 365;
+    const daysInYear = isLeapYear(data.year) ? 366 : 365;
     return Math.floor((data.player_upload_days / daysInYear) * 100);
   })();
 
@@ -64,24 +76,24 @@ export const YearSummarySection = ({ data }: { data: YearInReviewProps }) => {
     data.latest_version,
     data.player_total_uploads,
   );
-  const latestVersionTitle = getLatestVersionTitle(data.game, data.year);
+  const latestVersionTitle = getLatestVersionTitle(data.game, data.year, data.latest_version);
 
   const cardData = [
     {
-      image: data.player_most_uploaded_song.all_version,
-      title: (() => {
-        return `全年总计上传 ${playerTotal} 次谱面，堪称劳模！`;
-      })(),
+      image:
+        data.player_most_uploaded_song.all_version || data.player_most_uploaded_song.latest_version,
+      title: `全年共上传 ${playerTotal} 条谱面成绩`,
       description: "总谱面上传量",
-      percentage: calcPercentage(playerTotal),
+      caption: `占查分器全年上传谱面的 ${calcPercentage(playerTotal)}%`,
     },
     {
-      image: data.player_most_uploaded_song.latest_version,
+      image:
+        data.player_most_uploaded_song.latest_version || data.player_most_uploaded_song.all_version,
       title: !latestUploads
-        ? `今年你还没有上传过${latestVersionTitle} 新曲谱面，是不是还在等待想要游玩的新曲呢？`
-        : `上传了 ${latestUploads} 次${latestVersionTitle} 新曲谱面，紧跟潮流！`,
+        ? `今年你还没有上传过「${latestVersionTitle}」的新曲成绩`
+        : `你为「${latestVersionTitle}」的新曲上传了 ${latestUploads} 条成绩`,
       description: "新曲谱面上传量",
-      percentage: calcPercentage(latestUploads),
+      caption: `占查分器全年上传谱面的 ${calcPercentage(latestUploads)}%`,
     },
   ];
 
@@ -90,6 +102,9 @@ export const YearSummarySection = ({ data }: { data: YearInReviewProps }) => {
     value: data.player_total_uploads[item.id] || 0,
   }));
   const filteredChartData = chartData.filter((item) => item.value > 0);
+  const missing = playerTotal - filteredChartData.reduce((sum, item) => sum + item.value, 0);
+  if (missing > 0)
+    filteredChartData.push({ id: 0, name: "未归类", value: missing, color: "gray.5" });
 
   return (
     <Grid>
@@ -102,7 +117,7 @@ export const YearSummarySection = ({ data }: { data: YearInReviewProps }) => {
             </Title>
           </div>
           {filteredChartData.length > 0 ? (
-            <DonutChart labelsType="percent" withLabels mx="auto" data={filteredChartData} />
+            <ReviewRing versions items={filteredChartData} />
           ) : (
             <Text c="dimmed">暂无上传数据，调整好状态再来试试吧！</Text>
           )}
@@ -110,7 +125,11 @@ export const YearSummarySection = ({ data }: { data: YearInReviewProps }) => {
       </Grid.Col>
       {cardData.map((item) => (
         <Grid.Col span={{ base: 12, sm: 6 }} key={item.title}>
-          <CardImage game={data.game} {...item} />
+          <ReviewImageCard
+            game={data.game}
+            {...item}
+            image={songList.getSongResourceId(item.image)}
+          />
         </Grid.Col>
       ))}
       <Grid.Col span={{ base: 12, sm: 6 }}>
@@ -119,7 +138,10 @@ export const YearSummarySection = ({ data }: { data: YearInReviewProps }) => {
             <Text className={classes.description}>全年上传天数统计</Text>
             <Title order={3} className={classes.title}>
               今年你有记录的上传天数达到了 {data.player_upload_days} 天，占全年{" "}
-              {dayInYearPercentage}%！
+              {dayInYearPercentage === 0 && data.player_upload_days > 0
+                ? "<1"
+                : dayInYearPercentage}
+              %！
               {(() => {
                 if (dayInYearPercentage < 1) {
                   return `虽然上传频率略低，但每一次上传都充满了你的音乐热情！`;

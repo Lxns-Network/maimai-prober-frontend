@@ -1,5 +1,6 @@
 .card {
-  height: 440px;
+  min-height: 440px;
+  height: 100%;
   padding: var(--mantine-spacing-xl);
   display: flex;
   flex-direction: column;
@@ -10,6 +11,54 @@
 .cardImage {
   background-size: cover;
   background-position: center;
+
+  &[data-compact] {
+    min-height: 0;
+    aspect-ratio: 1.2;
+    padding: var(--mantine-spacing-lg);
+    isolation: isolate;
+    justify-content: flex-start;
+    gap: 4px;
+    text-shadow: 0 1px 4px #0008;
+
+    &::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      background: linear-gradient(to bottom, #000a, #0008 35%, transparent 75%);
+    }
+
+    &[data-active] {
+      outline: 3px solid var(--mantine-primary-color-filled);
+      outline-offset: 3px;
+    }
+
+    & .description {
+      opacity: 1;
+      text-transform: none;
+    }
+
+    & .title {
+      font-size: clamp(24px, 2.5vw, 32px);
+      margin-top: 4px;
+    }
+
+    @mixin smaller-than $mantine-breakpoint-xs {
+      aspect-ratio: auto;
+      min-height: 172px;
+      padding: var(--mantine-spacing-md);
+      background-position: center 36%;
+
+      &::before {
+        background: linear-gradient(110deg, #000b, #0007 55%, transparent);
+      }
+
+      &[data-active] {
+        order: -1;
+      }
+    }
+  }
 
   & .title {
     color: var(--mantine-color-white);

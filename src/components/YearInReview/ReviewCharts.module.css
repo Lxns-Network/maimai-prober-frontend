@@ -1,0 +1,22 @@
+.ring {
+  --ring-fade-duration: 400ms;
+
+  &[data-paused] {
+    --ring-fade-duration: 150ms;
+  }
+}
+
+.fade {
+  transition:
+    opacity var(--ring-fade-duration) ease-in-out,
+    visibility var(--ring-fade-duration);
+
+  &[inert] {
+    visibility: hidden;
+    opacity: 0;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}

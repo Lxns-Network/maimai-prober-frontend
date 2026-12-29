@@ -1,8 +1,11 @@
-import { Card, Text, Title, SimpleGrid } from "@mantine/core";
-import { BarChart } from "@mantine/charts";
+import { Stack, Card, Text, Title, SimpleGrid, Timeline } from "@mantine/core";
+import { MusicIcon } from "@/components/MusicIcon";
+import { ReviewSongLink } from "./ReviewSong";
+import { ReviewBars } from "./ReviewCharts";
 import classes from "./YearSummarySection.module.css";
 import { YearInReviewProps } from "@/pages/public/YearInReview.tsx";
-import { useMemo } from "react";
+
+import { monthDay } from "@/utils/yearInReview";
 
 const rateColors: Record<string, string> = {
   sssp: "violet.6",
@@ -31,84 +34,104 @@ const fcColors: Record<string, string> = {
   fullcombo: "blue.6",
 };
 
+const grades = [
+  "d",
+  "c",
+  "b",
+  "bb",
+  "bbb",
+  "a",
+  "aa",
+  "aaa",
+  "s",
+  "sp",
+  "ss",
+  "ssp",
+  "sss",
+  "sssp",
+];
+const comboNames: Record<string, string> = {
+  fc: "FC",
+  fcp: "FC+",
+  ap: "AP",
+  app: "AP+",
+  fullcombo: "FC",
+  alljustice: "AJ",
+  alljusticecritical: "AJC",
+};
+
 export const RateDistributionSection = ({ data }: { data: YearInReviewProps }) => {
-  const rateData = useMemo(() => {
-    const distribute = data.game === "maimai" ? data.rate_distribute : data.rank_distribute;
-    if (!distribute) return [];
-
-    return Object.entries(distribute)
-      .map(([rate, count]) => ({
-        rate: rate.toUpperCase(),
-        count,
-        color: rateColors[rate.toLowerCase()] || "gray.6",
-      }))
-      .sort((a, b) => b.count - a.count);
-  }, [data]);
-
-  const fcData = useMemo(() => {
-    if (!data.full_combo_distribute) return [];
-
-    return Object.entries(data.full_combo_distribute)
-      .map(([type, count]) => ({
-        type:
-          type === "alljusticecritical"
-            ? "AJC"
-            : type === "alljustice"
-              ? "AJ"
-              : type === "fullcombo"
-                ? "FC"
-                : type.toUpperCase(),
-        count,
-        color: fcColors[type.toLowerCase()] || "gray.6",
-      }))
-      .sort((a, b) => b.count - a.count);
-  }, [data]);
-
-  if (!rateData.length && !fcData.length) return null;
+  const first = data.year === 2026 && data.first_perfect;
+  const mai = data.game === "maimai";
+  const limits = mai
+    ? [0, 50, 60, 70, 75, 80, 90, 94, 97, 98, 99, 99.5, 100, 100.5]
+    : [
+        0, 500000, 600000, 700000, 800000, 900000, 925000, 950000, 975000, 990000, 1000000, 1005000,
+        1007500, 1009000,
+      ];
+  const rates = mai ? data.rate_distribute : data.rank_distribute;
+  const items = grades
+    .map((grade, i) => {
+      const left = limits[i],
+        right = limits[i + 1];
+      const detail = mai
+        ? left + "%–" + (right ? (right - 0.0001).toFixed(4) : 101) + "%"
+        : left.toLocaleString() + "–" + (right ? right - 1 : 1010000).toLocaleString() + " 分";
+      return {
+        name: grade.toUpperCase().replace("P", "+"),
+        color: rateColors[grade],
+        value: rates?.[grade] ?? 0,
+        detail,
+      };
+    })
+    .filter((item) => item.value > 0);
+  const combos = Object.entries(comboNames)
+    .map(([key, name]) => ({
+      name,
+      color: fcColors[key],
+      value: data.full_combo_distribute?.[key] ?? 0,
+    }))
+    .filter((item) => item.value > 0);
+  const total = combos.reduce((sum, item) => sum + item.value, 0);
 
   return (
-    <SimpleGrid cols={{ base: 1, md: 2 }} spacing="lg">
-      {rateData.length > 0 && (
-        <Card className={classes.card} shadow="md" withBorder radius="md">
-          <div>
-            <Text className={classes.description}>
-              {data.game === "maimai" ? "达成率" : "评级"}分布
-            </Text>
-            <Title order={3} className={classes.title}>
-              你的{data.game === "maimai" ? "达成率" : "评级"}都在什么水平？
-            </Title>
-          </div>
-          <BarChart
-            h={300}
-            data={rateData}
-            dataKey="rate"
-            series={[{ name: "count", label: "数量", color: "blue.6" }]}
-            withLegend={false}
-            withTooltip
-            mt="md"
-          />
+    <Stack>
+      {first && (
+        <Card shadow="md" withBorder radius="md" p={{ base: "md", sm: "xl" }}>
+          <Timeline bulletSize={28} lineWidth={2}>
+            <Timeline.Item
+              bullet={<MusicIcon game={data.game} value={first.combo} size={32} />}
+              title={monthDay(first.date) + "，年内首次上传 " + comboNames[first.combo] + " 成绩"}
+            >
+              <ReviewSongLink game={data.game} id={first.song_id} />
+            </Timeline.Item>
+          </Timeline>
         </Card>
       )}
-
-      {fcData.length > 0 && (
-        <Card className={classes.card} shadow="md" withBorder radius="md">
-          <div>
-            <Text className={classes.description}>全连分布</Text>
-            <Title order={3} className={classes.title}>
-              {fcData[0]?.count || 0} 次 {fcData[0]?.type || ""}，你的全连能力如何？
-            </Title>
-          </div>
-          <BarChart
-            h={300}
-            data={fcData}
-            dataKey="type"
-            series={[{ name: "count", label: "数量", color: "pink.6" }]}
-            withLegend={false}
-            withTooltip
-            mt="md"
-          />
-        </Card>
-      )}
-    </SimpleGrid>
+      <SimpleGrid cols={{ base: 1, md: 2 }} spacing="lg">
+        {items.length > 0 && (
+          <Card className={classes.card} shadow="md" withBorder radius="md">
+            <div>
+              <Text className={classes.description}>{mai ? "达成率" : "评级"}分布</Text>
+              <Title order={3} className={classes.title}>
+                你的{mai ? "达成率" : "评级"}都在什么水平？
+              </Title>
+            </div>
+            <ReviewBars items={items} />
+          </Card>
+        )}
+        {total > 0 && (
+          <Card className={classes.card} shadow="md" withBorder radius="md">
+            <div>
+              <Text className={classes.description}>全连分布</Text>
+              <Title order={3} className={classes.title}>
+                FC 及以上共 {total} 条，你的全连能力如何？
+              </Title>
+            </div>
+            <ReviewBars items={combos} />
+          </Card>
+        )}
+      </SimpleGrid>
+    </Stack>
   );
 };

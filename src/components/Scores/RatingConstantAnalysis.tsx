@@ -1,4 +1,4 @@
-import { Accordion, Badge, Center, Group, Image, Paper, Stack, Text } from "@mantine/core";
+import { Accordion, Center, Group, Image, Paper, Stack, Text } from "@mantine/core";
 import { DataTable, DataTableColumn } from "mantine-datatable";
 import classes from "./RatingConstantAnalysis.module.css";
 import { ChunithmBestsProps, MaimaiBestsProps } from "@/types/score";
@@ -8,7 +8,7 @@ import {
   truncateChunithmValue,
 } from "@/utils/chunithm/rating.ts";
 import { requiredMaimaiConstant } from "@/utils/maimai/rating.ts";
-import { getDeluxeRatingGradient, getRatingGradient } from "@/utils/color.ts";
+import { ScoreRatingBadge } from "./ScoreRatingBadge";
 
 interface AnalysisRow {
   label: string;
@@ -178,24 +178,11 @@ export function RatingConstantAnalysis({
     ),
   ];
 
-  const gradient = maimai ? getDeluxeRatingGradient(total) : getRatingGradient(total);
-
   return (
     <Paper withBorder radius="md" style={{ overflow: "hidden" }}>
       <Stack align="center" gap={4} p="md">
         <Text fw={500}>{maimai ? "DX 评分总和" : "Rating 均值"}</Text>
-        <Badge
-          variant="gradient"
-          gradient={gradient}
-          size="xl"
-          style={{
-            fontSize: "var(--mantine-h2-font-size)",
-            fontWeight: 700,
-            lineHeight: "var(--mantine-h2-line-height)",
-          }}
-        >
-          {total}
-        </Badge>
+        <ScoreRatingBadge game={maimai ? "maimai" : "chunithm"} rating={total} />
       </Stack>
       <Accordion multiple styles={{ content: { padding: 0 } }}>
         {segments.map((segment, index) => (

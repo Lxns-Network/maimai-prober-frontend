@@ -535,6 +535,20 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@fontsource/barlow-condensed@npm:6.0.1":
+  version: 6.0.1
+  resolution: "@fontsource/barlow-condensed@npm:6.0.1"
+  checksum: 10c0/bee524b2d032e37fc6b3a20f22e725c37400311cee3679c01d8822894443685d37165f6e527dbfff2f35cfb760e0fcd9cf19a921f6a834154afb9f4f530269fb
+  languageName: node
+  linkType: hard
+
+"@fontsource/noto-sans-sc@npm:6.0.0":
+  version: 6.0.0
+  resolution: "@fontsource/noto-sans-sc@npm:6.0.0"
+  checksum: 10c0/b5321ffd3e8fd2341b72dac272a10d8e79996221f8c9a4cfc11ad409b4948b7b069c6dc03956ac2725a31b81dc0a1f4da73d2aeea3157aa4194cdd1a4574f3ce
+  languageName: node
+  linkType: hard
+
 "@gar/promise-retry@npm:^1.0.0":
   version: 1.0.3
   resolution: "@gar/promise-retry@npm:1.0.3"
@@ -5079,6 +5093,8 @@ __metadata:
   resolution: "maimai-prober-frontend@workspace:."
   dependencies:
     "@cap.js/widget": "npm:0.1.65"
+    "@fontsource/barlow-condensed": "npm:6.0.1"
+    "@fontsource/noto-sans-sc": "npm:6.0.0"
     "@lxns-network/chunithm-chart-engine": "workspace:*"
     "@lxns-network/maimai-chart-engine": "workspace:*"
     "@mantine/charts": "npm:9.5.1"
@@ -5139,6 +5155,7 @@ __metadata:
     postcss-nested: "npm:6.2.0"
     postcss-preset-mantine: "npm:1.18.0"
     postcss-simple-vars: "npm:7.0.1"
+    qrcode-generator: "npm:2.0.4"
     react: "npm:19.2.8"
     react-color-extractor: "npm:1.1.2"
     react-dom: "npm:19.2.8"
@@ -6976,7 +6993,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"qrcode-generator@npm:^2.0.4":
+"qrcode-generator@npm:2.0.4, qrcode-generator@npm:^2.0.4":
   version: 2.0.4
   resolution: "qrcode-generator@npm:2.0.4"
   checksum: 10c0/52dc3894bda6afecf09cb36aba9c181f3c4641fcbeac40c2af05d68da1383e3a1c7354bd3dc8c5e2a199d2e62314bbdec8cb4fbbd00bcfda40de56bb36bfdb17

@@ -28,6 +28,7 @@ export const queryKeys = {
   },
   config: {
     site: () => ["site/config"] as const,
+    siteYearInReview: (year: number) => [`site/year-in-review/${year}`] as const,
     user: (game: Game) => [`user/${game}/config`] as const,
   },
   collections: {

@@ -16,6 +16,7 @@
 }
 
 .timelineMonth {
+  scroll-margin-top: 48px;
   display: flex;
   flex-direction: column;
   width: calc(50% + 3px);
@@ -37,7 +38,7 @@
 .timelineMonthContent {
   display: flex;
   flex-direction: row;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   justify-content: center;
   gap: 8px;
   width: 100%;
@@ -102,4 +103,10 @@
       justify-content: flex-start;
     }
   }
+}
+
+.timelineMonthContentItem {
+  flex: 0 1 115px;
+  min-width: 0;
+  aspect-ratio: 1;
 }
