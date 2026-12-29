@@ -59,9 +59,11 @@ export async function fetchSongListData<T extends SongListData>(
     // 存储空间不足时仍允许使用已下载的数据。
   }
 
-  notifications.show({
-    title: "已更新曲目列表",
-    message: `已获取最新的「${game === "maimai" ? "舞萌 DX" : "中二节奏"}」曲目列表。`,
-  });
+  if (!globalThis.location?.pathname.startsWith("/site-year-in-review/")) {
+    notifications.show({
+      title: "已更新曲目列表",
+      message: `已获取最新的「${game === "maimai" ? "舞萌 DX" : "中二节奏"}」曲目列表。`,
+    });
+  }
   return data as T;
 }

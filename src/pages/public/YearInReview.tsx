@@ -1,18 +1,16 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Title,
   Text,
   Button,
   Container,
   rem,
-  Transition,
   Image,
   Center,
   Group,
   Avatar,
   Anchor,
   useMantineTheme,
-  Box,
   Loader,
   Modal,
   TextInput,
@@ -32,10 +30,11 @@ import { RateDistributionSection } from "@/components/YearInReview/RateDistribut
 import { DifficultyGenreSection } from "@/components/YearInReview/DifficultyGenreSection.tsx";
 import { RatingGrowthSection } from "@/components/YearInReview/RatingGrowthSection.tsx";
 import { Game } from "@/types/game";
-import { useInViewport, useMediaQuery } from "@mantine/hooks";
+import { useMediaQuery } from "@mantine/hooks";
 import { openConfirmModal } from "@/utils/modal.tsx";
 import { useYearInReview } from "@/hooks/queries/useYearInReview.ts";
-import { useHistoryState } from "@/hooks/useHistoryState";
+import { useReviewTimeline } from "@/hooks/useReviewTimeline";
+import { ReviewSection } from "@/components/YearInReview/ReviewSection";
 import useGame from "@/hooks/useGame.ts";
 import { fetchAPI } from "@/utils/api/api.ts";
 import { notifications } from "@mantine/notifications";
@@ -86,72 +85,6 @@ export interface YearInReviewProps {
   most_played_bpm_ranges?: Record<string, number>;
 }
 
-function go(id: string) {
-  const element = document.getElementById(id);
-  element?.focus({ preventScroll: true });
-  element?.scrollIntoView({ block: "start" });
-}
-
-function Section({
-  id,
-  title,
-  description,
-  children,
-  onEntered,
-}: {
-  id: string;
-  title: string;
-  description: string;
-  children: React.ReactNode;
-  onEntered?: () => void;
-}) {
-  const { ref, inViewport } = useInViewport();
-  const [visible, setVisible] = useHistoryState(`review:${id}:visible`, false);
-
-  useEffect(() => {
-    if (inViewport) setVisible(true);
-  }, [inViewport, setVisible]);
-
-  const overview = id === "summary";
-  return (
-    <Container
-      className={classes.section}
-      mt={rem(overview ? 30 : 100)}
-      size={overview ? "lg" : undefined}
-    >
-      <Center ta="center" mb={id === "tags" ? 16 : 50}>
-        <div>
-          <Title
-            order={1}
-            mb="xs"
-            fw={900}
-            id={id}
-            tabIndex={0}
-            onFocus={() => setVisible(true)}
-            style={{ scrollMarginTop: 48 }}
-          >
-            {title}
-          </Title>
-          <Text size="lg" c="dimmed">
-            {description}
-          </Text>
-        </div>
-      </Center>
-      <Box mih={300} ref={ref}>
-        <Transition
-          mounted={visible}
-          transition="pop"
-          duration={400}
-          timingFunction="ease"
-          onEntered={onEntered}
-        >
-          {(styles) => <div style={styles}>{children}</div>}
-        </Transition>
-      </Box>
-    </Container>
-  );
-}
-
 function YearInReviewContent({
   data,
   onShare,
@@ -165,16 +98,7 @@ function YearInReviewContent({
 }) {
   const theme = useMantineTheme();
   const small = useMediaQuery(`(max-width: ${theme.breakpoints.xs})`);
-  const [selected, setSelected] = useState<number>();
-  const [targetMonth, setTargetMonth] = useState<number>();
-  const selectSong = (id: number, month: number) => {
-    setSelected(id);
-    if (document.getElementById("month-" + month)) go("month-" + month);
-    else {
-      setTargetMonth(month);
-      go("timeline");
-    }
-  };
+  const { selected, selectSong, onEntered } = useReviewTimeline(data.game);
   const detailed = data.year === 2026;
   const hasData = (stats?: Record<string, number>) => Object.values(stats ?? {}).some((n) => n > 0);
   const sections = [
@@ -187,8 +111,18 @@ function YearInReviewContent({
     {
       id: "songs",
       title: "最爱曲目排行榜",
-      description: "这一年，你最常上传的曲目有哪些？来看看你的 Top 10 吧！",
-      body: <SongRankingSection data={data} onSelect={selectSong} />,
+      description:
+        Object.keys(data.player_most_uploaded_songs ?? {}).length >= 10
+          ? "这一年，你最常上传的曲目有哪些？来看看你的 Top 10 吧！"
+          : "这一年，你最常上传的曲目有哪些？",
+      body: hasData(data.player_most_uploaded_songs) && (
+        <SongRankingSection
+          game={data.game}
+          counts={data.player_most_uploaded_songs}
+          timeline={detailed ? data.player_song_timeline : undefined}
+          onSelect={selectSong}
+        />
+      ),
     },
     {
       id: "tags",
@@ -250,17 +184,15 @@ function YearInReviewContent({
         <IconArrowDown className={classes.arrow} color="gray" size={small ? 48 : 64} />
       </Center>
       {sections.map((section) => (
-        <Section
+        <ReviewSection
           key={section.id}
           id={section.id}
           title={section.title}
           description={section.description}
-          onEntered={
-            section.id === "timeline" && targetMonth ? () => go("month-" + targetMonth) : undefined
-          }
+          onEntered={section.id === "timeline" ? onEntered : undefined}
         >
           {section.body}
-        </Section>
+        </ReviewSection>
       ))}
       <Container className={classes.section} mt={rem(100)}>
         <Center ta="center" mb={50}>
@@ -330,6 +262,7 @@ function ReviewPage({ game, year, shareToken }: { game: Game; year: number; shar
   const {
     data,
     isLoading,
+    waitingForSite,
     error,
     refetch,
     upcoming,
@@ -358,14 +291,15 @@ function ReviewPage({ game, year, shareToken }: { game: Game; year: number; shar
 
   useEffect(() => {
     if (isLoggedOut && !shareToken) {
-      navigate("/login");
+      const redirect = encodeURIComponent(`/year-in-review/${year}?game=${game}`);
+      void navigate(`/login?redirect=${redirect}`, { overwriteLastHistoryEntry: true });
       return;
     }
 
     if (!isSupportedYear(year)) {
       navigate("/404");
     }
-  }, [year, isLoggedOut, shareToken]);
+  }, [year, game, isLoggedOut, shareToken]);
 
   useEffect(() => {
     if (data) {
@@ -507,12 +441,16 @@ function ReviewPage({ game, year, shareToken }: { game: Game; year: number; shar
           )}
         </Container>
 
-        {isLoading && (
+        {(isLoading || waitingForSite) && (
           <Container ta="center" my={100}>
             <Center>
               <Loader type="bars" size={48} />
             </Center>
-            <Text mt="md">正在生成数据...</Text>
+            <Text mt="md" role="status">
+              {waitingForSite
+                ? `全站年度数据正在汇总，完成后将自动${agree ? "生成你的年度总结" : "开放生成"}。`
+                : "正在生成数据..."}
+            </Text>
           </Container>
         )}
 
@@ -532,6 +470,7 @@ function ReviewPage({ game, year, shareToken }: { game: Game; year: number; shar
             </Group>
           </Container>
         ) : (
+          !waitingForSite &&
           error && (
             <Container className={classes.section} mt={50}>
               <QueryErrorState

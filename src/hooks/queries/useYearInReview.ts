@@ -8,7 +8,11 @@ import { queryKeys } from "./queryKeys.ts";
 
 const MAX_TIMEOUT_MS = 2 ** 31 - 1;
 
-export const useYearInReview = (game: Game, year: number, shareToken?: string, agree?: boolean) => {
+export function isReviewPending(error: Error | null) {
+  return error?.message === "site year in review pending";
+}
+
+export function useReviewWindow(year: number, shareToken?: string) {
   const [now, setNow] = useState(Date.now);
   const { upcoming, expired, opensAt, closesAt } = getReviewWindow(year, now);
   useEffect(() => {
@@ -18,11 +22,17 @@ export const useYearInReview = (game: Game, year: number, shareToken?: string, a
     const timer = window.setTimeout(() => setNow(Date.now()), delay);
     return () => window.clearTimeout(timer);
   }, [now, upcoming, expired, opensAt, closesAt, shareToken]);
+  return { upcoming: upcoming && !shareToken, expired };
+}
+
+export const useYearInReview = (game: Game, year: number, shareToken?: string, agree?: boolean) => {
+  const { upcoming, expired } = useReviewWindow(year, shareToken);
 
   const { data, error, isLoading, refetch } = useQuery<YearInReviewProps>({
     queryKey: queryKeys.player.yearInReview(game, year, shareToken, agree),
     enabled: !!shareToken || (!upcoming && !isTokenUndefined()),
     staleTime: Infinity,
+    refetchInterval: ({ state }) => (isReviewPending(state.error) ? 10_000 : false),
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
   });
@@ -30,9 +40,10 @@ export const useYearInReview = (game: Game, year: number, shareToken?: string, a
   return {
     data,
     isLoading,
+    waitingForSite: isReviewPending(error),
     error,
     refetch,
-    upcoming: upcoming && !shareToken,
+    upcoming,
     expired,
   };
 };

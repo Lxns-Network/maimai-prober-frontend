@@ -16,17 +16,27 @@ interface CardImageProps {
   image: number;
   title: string;
   description: string;
-  percentage?: number;
+  caption: string;
+  active?: boolean;
 }
 
-const CardImage = ({ game, image, title, description, percentage }: CardImageProps) => {
+export const ReviewImageCard = ({
+  game,
+  image,
+  title,
+  description,
+  caption,
+  active,
+}: CardImageProps) => {
+  const compact = active !== undefined;
   return (
     <Card
       shadow="md"
       radius="md"
+      mod={{ compact, active }}
       style={{
         backgroundImage: `url(${ASSET_URL}/${game}/jacket/${image}.png!webp)`,
-        boxShadow: "inset 0 0 0 2000px rgba(0, 0, 0, 0.5)",
+        boxShadow: compact ? undefined : "inset 0 0 0 2000px rgba(0, 0, 0, 0.5)",
       }}
       className={[classes.card, classes.cardImage].join(" ")}
     >
@@ -36,7 +46,7 @@ const CardImage = ({ game, image, title, description, percentage }: CardImagePro
           {title}
         </Title>
       </div>
-      <Text className={classes.description}>占查分器全年上传谱面的 {percentage}%</Text>
+      <Text className={classes.description}>{caption}</Text>
     </Card>
   );
 };
@@ -74,7 +84,7 @@ export const YearSummarySection = ({ data }: { data: YearInReviewProps }) => {
         data.player_most_uploaded_song.all_version || data.player_most_uploaded_song.latest_version,
       title: `全年共上传 ${playerTotal} 条谱面成绩`,
       description: "总谱面上传量",
-      percentage: calcPercentage(playerTotal),
+      caption: `占查分器全年上传谱面的 ${calcPercentage(playerTotal)}%`,
     },
     {
       image:
@@ -83,7 +93,7 @@ export const YearSummarySection = ({ data }: { data: YearInReviewProps }) => {
         ? `今年你还没有上传过「${latestVersionTitle}」的新曲成绩`
         : `你为「${latestVersionTitle}」的新曲上传了 ${latestUploads} 条成绩`,
       description: "新曲谱面上传量",
-      percentage: calcPercentage(latestUploads),
+      caption: `占查分器全年上传谱面的 ${calcPercentage(latestUploads)}%`,
     },
   ];
 
@@ -115,7 +125,11 @@ export const YearSummarySection = ({ data }: { data: YearInReviewProps }) => {
       </Grid.Col>
       {cardData.map((item) => (
         <Grid.Col span={{ base: 12, sm: 6 }} key={item.title}>
-          <CardImage game={data.game} {...item} image={songList.getSongResourceId(item.image)} />
+          <ReviewImageCard
+            game={data.game}
+            {...item}
+            image={songList.getSongResourceId(item.image)}
+          />
         </Grid.Col>
       ))}
       <Grid.Col span={{ base: 12, sm: 6 }}>

@@ -36,12 +36,20 @@ export const ScoreHeatmapCard = ({
   isLoading,
   placeholder,
   year,
+  formatDay,
+  highlightedDate,
+  markedDate,
+  thresholds,
   children,
 }: {
   heatmap?: Record<string, number>;
   isLoading: boolean;
   placeholder?: string;
   year?: number;
+  formatDay?: (date: string, value: number | undefined) => string;
+  highlightedDate?: string;
+  markedDate?: string;
+  thresholds?: number[];
   children?: ReactNode;
 }) => {
   const computedColorScheme = useComputedColorScheme("light");
@@ -55,14 +63,21 @@ export const ScoreHeatmapCard = ({
         .toISOString()
         .split("T")[0];
   const availableWidth = width - 2 * 16 - 30 - 1; // 两侧留白、星期标签和网格间隙
-  const ranges =
-    year && availableWidth < 53 * 11
+  const quarterly = year && thresholds && availableWidth < 27 * 16;
+  const ranges = quarterly
+    ? [
+        [startDate, `${year}-03-31`],
+        [`${year}-04-01`, `${year}-06-30`],
+        [`${year}-07-01`, `${year}-09-30`],
+        [`${year}-10-01`, endDate],
+      ]
+    : year && availableWidth < 53 * 11
       ? [
           [startDate, `${year}-06-30`],
           [`${year}-07-01`, endDate],
         ]
       : [[startDate, endDate]];
-  const weeks = ranges.length === 2 ? 27 : 53;
+  const weeks = Math.ceil(53 / ranges.length);
   const rectSize = year ? Math.max(7, Math.floor(availableWidth / weeks) - 1) : 10;
 
   const scaledHeatmap = useMemo(() => {
@@ -72,10 +87,24 @@ export const ScoreHeatmapCard = ({
       return generateRandomHeatmap(start, end);
     }
     if (!heatmap) return {};
+    if (thresholds) {
+      return Object.fromEntries(
+        Object.entries(heatmap).map(([date, value]) => [
+          date,
+          thresholds.filter((limit) => value >= limit).length,
+        ]),
+      );
+    }
     return Object.fromEntries(
       Object.entries(heatmap).map(([date, value]) => [date, Math.log(value + 1)]),
     );
-  }, [placeholder, heatmap]);
+  }, [placeholder, heatmap, thresholds]);
+
+  function dayLabel(date: string) {
+    if (formatDay) return formatDay(date, heatmap?.[date]);
+    const count = heatmap?.[date] ?? 0;
+    return year ? `${date} · 上传 ${count} 条` : `${date} – ${count} 个成绩`;
+  }
 
   return (
     <Card
@@ -112,6 +141,7 @@ export const ScoreHeatmapCard = ({
             <Heatmap
               key={start}
               data={scaledHeatmap}
+              domain={thresholds ? [0, thresholds.length] : undefined}
               startDate={start}
               endDate={end}
               rectSize={rectSize}
@@ -122,8 +152,15 @@ export const ScoreHeatmapCard = ({
               withTooltip
               getRectProps={
                 year
-                  ? ({ date: day }) => ({
-                      "aria-label": day + " · 上传 " + (heatmap?.[day] ?? 0) + " 条",
+                  ? ({ date }) => ({
+                      "aria-label": dayLabel(date),
+                      "data-date": thresholds ? date : undefined,
+                      opacity: highlightedDate && date !== highlightedDate ? 0.28 : undefined,
+                      stroke:
+                        date === highlightedDate || date === markedDate
+                          ? "var(--mantine-primary-color-filled)"
+                          : undefined,
+                      strokeWidth: 2.5,
                     })
                   : undefined
               }
@@ -142,10 +179,7 @@ export const ScoreHeatmapCard = ({
                 "十二月",
               ]}
               weekdayLabels={["周日", "周一", "", "周三", "", "周五", ""]}
-              getTooltipLabel={({ date }) => {
-                const original = heatmap?.[date] ?? 0;
-                return year ? `${date} · 上传 ${original} 条` : `${date} – ${original} 个成绩`;
-              }}
+              getTooltipLabel={({ date }) => dayLabel(date)}
             />
           ))}
         </Stack>

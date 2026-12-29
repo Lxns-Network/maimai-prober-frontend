@@ -134,6 +134,11 @@ export function formatShare(value: number, total: number) {
   return percentage < 1 ? "<1%" : Number(percentage.toFixed(1)) + "%";
 }
 
+export function heatmapQuartiles(values: number[]) {
+  const sorted = [...values].sort((a, b) => a - b);
+  return [0.25, 0.5, 0.75].map((q) => sorted[Math.floor(q * sorted.length)]);
+}
+
 export function timeSlot(hour: number) {
   return String(hour).padStart(2, "0") + ":00–" + String(hour + 1).padStart(2, "0") + ":59";
 }
@@ -178,6 +183,123 @@ export function reviewMonths(timeline: YearInReviewProps["player_song_timeline"]
   return Object.entries(timeline)
     .map(([month, ids]) => ({ month: Number(month), rank: (ids ?? []).indexOf(id) + 1 }))
     .filter((item) => item.rank > 0);
+}
+
+/** 每种纪录选一首，同一首曲目只出现一次。并列时优先展示最早的纪录。 */
+export function getRankingHighlights(
+  timeline: YearInReviewProps["player_song_timeline"],
+  annual: number[],
+  metric: "上传" | "游玩",
+) {
+  const records: {
+    id: number;
+    kind: "wins" | "streak" | "annual" | "rise" | "return";
+    title: string;
+    text: string;
+  }[] = [];
+  const months = Object.keys(timeline)
+    .map(Number)
+    .filter((month) => timeline[month]?.length);
+  if (!months.length || !annual.length) return records;
+
+  const [top] = annual;
+  const places = reviewMonths(timeline, top);
+  if (!places.some(({ rank }) => rank === 1)) {
+    const best = Math.min(...places.map(({ rank }) => rank));
+    const place = places.length ? `月榜最高第 ${best} 名` : "从未进入月榜前三";
+    records.push({
+      id: top,
+      kind: "annual",
+      title: "年榜冠军",
+      text: `${place}，全年${metric}次数却排在第一`,
+    });
+  }
+
+  const wins = [];
+  const streaks = [];
+  const rises = [];
+  const returns = [];
+  const lastMonth = new Map<number, number>();
+  for (const month of months) {
+    for (const [index, id] of timeline[month].entries()) {
+      const last = lastMonth.get(id);
+      lastMonth.set(id, month);
+      if (index === 0 && timeline[month - 1]?.[0] !== id) {
+        let end = month;
+        while (timeline[end + 1]?.[0] === id) end++;
+        if (end > month) wins.push({ id, month, end, length: end - month + 1 });
+        if (last === month - 1) rises.push({ id, month, rank: timeline[last].indexOf(id) + 1 });
+      }
+      if (last === month - 1) continue;
+      if (last !== undefined) returns.push({ id, month, last, gap: month - last });
+
+      let end = month;
+      while (timeline[end + 1]?.includes(id)) end++;
+      if (end < month + 2) continue;
+      const first = months.find((m) => m >= month && m <= end && timeline[m][0] === id);
+      const missed = annual.length === 10 && !annual.includes(id);
+      streaks.push({ id, month, end, length: end - month + 1, first, missed });
+    }
+  }
+
+  const available = ({ id }: { id: number }) => !records.some((record) => record.id === id);
+  const winner = wins.sort((a, b) => b.length - a.length)[0];
+  if (winner) {
+    const { id, month, end, length } = winner;
+    records.push({
+      id,
+      kind: "wins",
+      title: "连续登顶",
+      text:
+        length === 2
+          ? `${month} 月和 ${end} 月连续拿下月榜冠军`
+          : `${month} 月到 ${end} 月，连续 ${length} 个月拿下月榜冠军`,
+    });
+  }
+  if (records.length === 2) return records;
+
+  const candidates = streaks.filter(available).sort((a, b) => b.length - a.length);
+  // 同样长的纪录中，优先展示曾登顶却错过年榜前十的曲目。
+  const streak =
+    candidates.find((s) => s.length === candidates[0].length && s.missed && s.first) ??
+    candidates[0];
+  if (streak) {
+    const { id, month, end, length, first, missed } = streak;
+    const title = length === 3 ? "连续三个月上榜" : `连续 ${length} 个月上榜`;
+    let text = `${month} 月到 ${end} 月稳居前三`;
+    if (first) text += `，${first} 月登顶`;
+    if (missed) text += "，却与年榜前十擦肩而过";
+    records.push({ id, kind: "streak", title, text });
+  }
+  const rise = rises.sort((a, b) => b.rank - a.rank).find(available);
+  if (records.length < 2 && rise) {
+    const { id, month, rank } = rise;
+    records.push({
+      id,
+      kind: "rise",
+      title: "跃居榜首",
+      text: `从 ${month - 1} 月的第 ${rank} 名升至 ${month} 月的第 1 名`,
+    });
+  }
+  const comeback = returns.sort((a, b) => b.gap - a.gap).find(available);
+  if (records.length < 2 && comeback) {
+    const { id, last, month } = comeback;
+    records.push({
+      id,
+      kind: "return",
+      title: "重返前三",
+      text: `${last} 月上榜后，${month} 月再次进入月榜前三`,
+    });
+  }
+  return records;
+}
+
+/** 以当月的自然上月为基准，正数表示上升的名次。1 月没有年内参照。 */
+export function monthlyRankChange(timeline: Record<number, number[]>, month: number, id: number) {
+  if (!timeline[month - 1]) return;
+  const previous = timeline[month - 1].indexOf(id);
+  if (previous >= 0) return previous - timeline[month].indexOf(id);
+  return reviewMonths(timeline, id).some((entry) => entry.month < month) ? "returning" : "new";
 }
 
 function snapshotRating(bests: ReviewBests, year: number) {

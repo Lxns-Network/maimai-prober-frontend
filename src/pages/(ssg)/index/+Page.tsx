@@ -24,6 +24,7 @@ import {
 } from "@tabler/icons-react";
 import clsx from "clsx";
 import { HeroArtwork } from "@/components/Home/HeroArtwork";
+import { YearInReviewLinks } from "@/components/Home/YearInReviewLinks";
 import { ChartPreview } from "@/components/Home/ChartPreview";
 import { EcosystemCarousel } from "@/components/Home/EcosystemCarousel";
 import { PopularSongs } from "@/components/Home/PopularSongs";
@@ -117,6 +118,8 @@ export default function Page() {
             </div>
             <HeroArtwork />
           </section>
+
+          <YearInReviewLinks game={game} />
 
           <nav className={classes.shortcuts} aria-label="常用功能">
             {shortcuts.map(({ icon: Icon, title, description, to }) => (

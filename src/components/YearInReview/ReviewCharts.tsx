@@ -22,9 +22,15 @@ interface ChartItem {
 export function ReviewRing({
   items,
   versions = false,
+  label = versions ? "上传谱面版本" : "曲目类型偏好",
+  unit = "条",
+  minHeight = 260,
 }: {
   items: ChartItem[];
   versions?: boolean;
+  label?: string;
+  unit?: string;
+  minHeight?: number;
 }) {
   const { ref: viewportRef, inViewport } = useInViewport<HTMLDivElement>();
   const { ref: sizeRef, width } = useElementSize<HTMLDivElement>();
@@ -88,7 +94,7 @@ export function ReviewRing({
       w="100%"
       wrap={compact ? "wrap" : "nowrap"}
       justify="center"
-      mih={versions ? undefined : 260}
+      mih={versions ? undefined : minHeight}
       onPointerEnter={(event) => {
         if (event.pointerType === "mouse") setHovered(true);
       }}
@@ -104,11 +110,11 @@ export function ReviewRing({
         role="slider"
         style={{ [`--ring-segment-${current}`]: 1 }}
         tabIndex={0}
-        aria-label={versions ? "上传谱面版本" : "曲目类型偏好"}
+        aria-label={label}
         aria-valuemin={1}
         aria-valuemax={items.length}
         aria-valuenow={current + 1}
-        aria-valuetext={active.name + "，上传 " + active.value + " 条"}
+        aria-valuetext={active.name + "，" + active.value + " " + unit}
         onKeyDown={(event) => {
           const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
           if (step) {
@@ -136,7 +142,7 @@ export function ReviewRing({
               {item.name.replace(" 谱面", "")}
             </Text>
             <Text fz={17} fw={800}>
-              {item.value.toLocaleString()} 条
+              {item.value.toLocaleString()} {unit}
             </Text>
             <Text size="sm" c="dimmed">
               {formatShare(item.value, total)}
@@ -173,7 +179,7 @@ export function ReviewRing({
                   {item.name}
                 </Text>
                 <Text size="sm" ta="right" c="dimmed">
-                  {item.value}
+                  {item.value.toLocaleString()}
                 </Text>
                 {compact && (
                   <Text size="xs" ta="right" w={44} c="dimmed">

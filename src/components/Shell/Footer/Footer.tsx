@@ -1,4 +1,5 @@
 import { Divider, Flex, Group, Text } from "@mantine/core";
+import { useMounted } from "@mantine/hooks";
 import type { CSSProperties } from "react";
 import classes from "./Footer.module.css";
 
@@ -8,6 +9,7 @@ interface FooterProps {
 }
 
 export const Footer = ({ maxWidth }: FooterProps) => {
+  const mounted = useMounted();
   return (
     <div className={classes.footer}>
       <Flex
@@ -22,7 +24,7 @@ export const Footer = ({ maxWidth }: FooterProps) => {
         </Text>
         <Group>
           <Text size="sm" c="dimmed">
-            &copy; {new Date().getFullYear() + " "}
+            &copy; {mounted && `${new Date().getFullYear()} `}
             <Text<"a">
               component="a"
               className={classes.link}

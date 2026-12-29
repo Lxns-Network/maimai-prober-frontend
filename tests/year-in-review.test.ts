@@ -5,9 +5,11 @@ import {
   getGameChartData,
   getLatestVersionTitle,
   getLatestVersionUploads,
+  getRankingHighlights,
   getReviewWindow,
   getUploadHighlights,
   formatShare,
+  monthlyRankChange,
   reviewGenres,
   reviewMonths,
   reviewMilestones,
@@ -30,6 +32,58 @@ describe("2026 年度总结", () => {
       { month: 6, rank: 1 },
       { month: 11, rank: 2 },
     ]);
+  });
+
+  it("展示最长连冠，连续上榜优先选曾登顶却未进年榜的另一首曲目", () => {
+    const months = {
+      1: [1, 2],
+      2: [1, 2],
+      3: [2, 3],
+      4: [3, 11, 2],
+      5: [3, 11, 2],
+      6: [3, 11],
+      7: [11],
+      8: [4, 11],
+    };
+    const annual = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+    expect(getRankingHighlights(months, annual, "游玩")).toMatchObject([
+      { id: 3, title: "连续登顶", text: "4 月到 6 月，连续 3 个月拿下月榜冠军" },
+      {
+        id: 11,
+        title: "连续 5 个月上榜",
+        text: "4 月到 8 月稳居前三，7 月登顶，却与年榜前十擦肩而过",
+      },
+    ]);
+  });
+
+  it("连冠与三个月上榜各展示一首，跳过同一首曲目的其他纪录", () => {
+    const months = { 3: [1], 4: [1, 2], 5: [2, 1], 6: [3, 2] };
+    expect(getRankingHighlights(months, [1, 2, 3], "上传")).toMatchObject([
+      { id: 1, title: "连续登顶", text: "3 月和 4 月连续拿下月榜冠军" },
+      { id: 2, title: "连续三个月上榜", text: "4 月到 6 月稳居前三，5 月登顶" },
+    ]);
+  });
+
+  it("个人榜按上传次数展示年榜冠军，缺月和空月均中断连冠", () => {
+    expect(getRankingHighlights({ 1: [], 2: [] }, [1], "上传")).toEqual([]);
+    const months = { 1: [1, 2], 2: [], 3: [1], 5: [1] };
+    expect(getRankingHighlights(months, [2, 1], "上传")).toMatchObject([
+      { id: 2, title: "年榜冠军", text: "月榜最高第 2 名，全年上传次数却排在第一" },
+      { id: 1, title: "重返前三", text: "1 月上榜后，3 月再次进入月榜前三" },
+    ]);
+    expect(getRankingHighlights({ 1: [1, 2, 3], 2: [3] }, [1, 2, 3], "上传")).toMatchObject([
+      { id: 3, title: "跃居榜首", text: "从 1 月的第 3 名升至 2 月的第 1 名" },
+    ]);
+  });
+
+  it("按自然上月计算升降，区分首次进入前三和重返前三", () => {
+    const months = { 1: [10, 20, 30], 2: [40, 20, 10], 3: [10, 20, 30] };
+    expect(monthlyRankChange(months, 1, 10)).toBeUndefined();
+    expect(monthlyRankChange(months, 2, 40)).toBe("new");
+    expect(monthlyRankChange(months, 2, 10)).toBe(-2);
+    expect(monthlyRankChange(months, 3, 10)).toBe(2);
+    expect(monthlyRankChange(months, 3, 20)).toBe(0);
+    expect(monthlyRankChange(months, 3, 30)).toBe("returning");
   });
 
   it("以首条记录为起点，首次达到的最高框色只计一次", () => {

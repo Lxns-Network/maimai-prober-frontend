@@ -8,6 +8,7 @@ import { NavbarUserMenu } from "./NavbarUserMenu";
 import { checkPermission, isTokenUndefined, UserPermission } from "@/utils/session.ts";
 import {
   IconAward,
+  IconCalendar,
   IconChartBar,
   IconCloudUpload,
   IconCode,
@@ -43,7 +44,20 @@ export default function Navbar({ style, visibleFrom, onClose }: NavbarProps) {
 
   const navbarData = useMemo(
     () => [
-      { label: "首页", icon: <NavbarIcon icon={IconHome} />, to: "/", enabled: true },
+      {
+        label: "2026 年度总结",
+        icon: <NavbarIcon icon={IconCalendar} />,
+        to: "/year-in-review/2026",
+        is_new: true,
+        enabled: isLoggedIn,
+      },
+      {
+        label: "首页",
+        icon: <NavbarIcon icon={IconHome} />,
+        to: "/",
+        enabled: true,
+        divider: isLoggedIn,
+      },
       {
         label: "同步游戏数据",
         icon: <NavbarIcon icon={IconCloudUpload} />,
