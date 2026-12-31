@@ -1,0 +1,26 @@
+.badge.badge {
+  height: auto;
+  padding-block: 4px;
+  line-height: 1.2;
+}
+
+.badge.badge[data-compact] {
+  padding-block: 3px;
+}
+
+@supports (text-box-trim: trim-both) and (text-box-edge: cap alphabetic) {
+  .badge.badge {
+    padding-block: 9px;
+    line-height: 1;
+  }
+
+  .badge.badge[data-compact] {
+    padding-block: 6px;
+  }
+
+  .label.label {
+    overflow: visible;
+    text-box-trim: trim-both;
+    text-box-edge: cap alphabetic;
+  }
+}
