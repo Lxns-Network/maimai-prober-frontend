@@ -1,6 +1,7 @@
 import { Badge } from "@mantine/core";
 import type { Game } from "@/types/game";
 import { getDeluxeRatingGradient, getRatingGradient } from "@/utils/color";
+import classes from "./ScoreRatingBadge.module.css";
 
 export function ScoreRatingBadge({
   game,
@@ -20,7 +21,8 @@ export function ScoreRatingBadge({
       fz={compact ? "md" : "var(--mantine-h2-font-size)"}
       px={compact ? "xs" : undefined}
       fw={700}
-      lh="var(--mantine-h2-line-height)"
+      data-compact={compact || undefined}
+      classNames={{ root: classes.badge, label: classes.label }}
     >
       {maimai ? rating : rating.toFixed(2)}
     </Badge>
